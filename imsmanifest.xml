@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="CODIGO_ETICA_CONDUCTA_YARGO" version="1.0"
+  xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd http://www.imsglobal.org/xsd/imsmd_rootv1p2p1 imsmd_rootv1p2p1.xsd http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
+  <metadata>
+    <schema>ADL SCORM</schema>
+    <schemaversion>1.2</schemaversion>
+  </metadata>
+  <organizations default="ORG_CURSO">
+    <organization identifier="ORG_CURSO">
+      <title>Código de Ética y Conducta</title>
+      <!-- Sin masteryscore: el estado lo informa el curso (completed al terminar el contenido y aprobar
+           los tres bloques). cmi.core.score.raw = nota global (promedio de bloques aprobados /20 x 5). -->
+      <item identifier="ITEM_CURSO" identifierref="RES_CURSO" isvisible="true">
+        <title>Código de Ética y Conducta</title>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="RES_CURSO" type="webcontent" adlcp:scormtype="sco" href="index.html">
+      <file href="index.html"/>
+      <file href="assets/audio/LEEME.txt"/>
+      <file href="assets/fonts/LICENSE-fraunces.txt"/>
+      <file href="assets/fonts/LICENSE-manrope.txt"/>
+      <file href="assets/fonts/fraunces-latin-500-normal.woff2"/>
+      <file href="assets/fonts/fraunces-latin-600-normal.woff2"/>
+      <file href="assets/fonts/manrope-latin-400-normal.woff2"/>
+      <file href="assets/fonts/manrope-latin-500-normal.woff2"/>
+      <file href="assets/fonts/manrope-latin-600-normal.woff2"/>
+      <file href="assets/fonts/manrope-latin-700-normal.woff2"/>
+      <file href="assets/fonts/manrope-latin-800-normal.woff2"/>
+      <file href="assets/img/fotos/bienes-accesos.jpg"/>
+      <file href="assets/img/fotos/caso-encargo.jpg"/>
+      <file href="assets/img/fotos/caso-jefatura.jpg"/>
+      <file href="assets/img/fotos/ci-economicos.jpg"/>
+      <file href="assets/img/fotos/ci-informacion.jpg"/>
+      <file href="assets/img/fotos/ci-personas.jpg"/>
+      <file href="assets/img/fotos/com-buenafe.jpg"/>
+      <file href="assets/img/fotos/com-confidencialidad.jpg"/>
+      <file href="assets/img/fotos/com-norepresalias.jpg"/>
+      <file href="assets/img/fotos/com-redes.jpg"/>
+      <file href="assets/img/fotos/compromiso.jpg"/>
+      <file href="assets/img/fotos/conf-decisiones.jpg"/>
+      <file href="assets/img/fotos/cumplimiento.jpg"/>
+      <file href="assets/img/fotos/deshonestidad.jpg"/>
+      <file href="assets/img/fotos/fin-gasto.jpg"/>
+      <file href="assets/img/fotos/portada.jpg"/>
+      <file href="assets/img/fotos/pr-confidencialidad.jpg"/>
+      <file href="assets/img/fotos/pr-cumplimiento.jpg"/>
+      <file href="assets/img/fotos/pr-profesionalismo.jpg"/>
+      <file href="assets/img/fotos/pr-respeto.jpg"/>
+      <file href="assets/img/fotos/rel-acoso.jpg"/>
+      <file href="assets/img/fotos/rel-entorno.jpg"/>
+      <file href="assets/img/fotos/rel-igualdad.jpg"/>
+      <file href="assets/img/fotos/rel-seguro.jpg"/>
+      <file href="assets/img/fotos/resp-liderazgo.jpg"/>
+      <file href="assets/img/fotos/resp-situacion.jpg"/>
+      <file href="assets/img/fotos/va-compromiso.jpg"/>
+      <file href="assets/img/fotos/va-excelencia.jpg"/>
+      <file href="assets/img/fotos/va-perseverancia.jpg"/>
+      <file href="assets/img/fotos/va-proactividad.jpg"/>
+      <file href="content/01-inicio.js"/>
+      <file href="content/02-introduccion.js"/>
+      <file href="content/03-codigo.js"/>
+      <file href="content/04-cierre.js"/>
+      <file href="content/preguntas.js"/>
+      <file href="css/base.css"/>
+      <file href="css/components.css"/>
+      <file href="css/etica.css"/>
+      <file href="css/layout.css"/>
+      <file href="css/sections.css"/>
+      <file href="js/audio.js"/>
+      <file href="js/blocks.js"/>
+      <file href="js/components.js"/>
+      <file href="js/config.js"/>
+      <file href="js/icons-color.js"/>
+      <file href="js/icons.js"/>
+      <file href="js/interactions.js"/>
+      <file href="js/main.js"/>
+      <file href="js/navigation.js"/>
+      <file href="js/progress.js"/>
+      <file href="js/resources.js"/>
+      <file href="js/scorm.js"/>
+      <file href="js/sync-times.js"/>
+      <file href="js/sync.js"/>
+      <file href="js/toc.js"/>
+      <file href="js/widgets.js"/>
+    </resource>
+  </resources>
+</manifest>
