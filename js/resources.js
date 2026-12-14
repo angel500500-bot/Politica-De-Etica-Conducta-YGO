@@ -43,13 +43,27 @@ function wireDocumentLink(a) {
   else { a.removeAttribute("href"); a.classList.add("off"); small.textContent = "Disponible en la sección Documentos del curso en Chamilo"; a.querySelector(".go").style.display = "none"; }
 }
 
-/** URL de «Mis certificados» de Chamilo. Detecta la carpeta de instalación
- *  a partir de la ruta del SCORM (…/courses/CODIGO/scorm/…). */
+/** URL del botón de certificado: abre «Evaluaciones» del curso en Chamilo.
+ *  Al entrar ahí, Chamilo genera el certificado (si se alcanzó la nota mínima)
+ *  y muestra el enlace para descargarlo. El código del curso se toma de la
+ *  página de Chamilo que ejecuta el SCORM (?cidReq=…) o de la ruta
+ *  …/courses/CODIGO/scorm/…. Si no se detecta, abre «Mis certificados». */
 function certUrl() {
   if (COURSE.certUrl) return COURSE.certUrl;
-  var c = chamiloContext(); if (c) return c.root + "main/gradebook/my_certificates.php";
-  var p = location.pathname, m = p.match(/^(.*?)\/(?:app\/)?courses\//);
-  return location.protocol + "//" + location.host + (m ? m[1] : "") + "/main/gradebook/my_certificates.php";
+  var cid = "", sid = "0", root = "", w = window;
+  for (var n = 0; n < 6 && w; n++) {
+    try {
+      var u = new URL(w.location.href);
+      if (!cid && u.searchParams.get("cidReq")) cid = u.searchParams.get("cidReq");
+      if (u.searchParams.get("id_session")) sid = u.searchParams.get("id_session");
+      var mr = u.href.match(/^(.*?\/)(?:app\/)?(?:courses|main)\//); if (!root && mr) root = mr[1];
+    } catch (e) { break; }
+    if (w === w.parent) break; w = w.parent;
+  }
+  if (!cid) { var mc = location.pathname.match(/\/courses\/([^\/]+)\/scorm\//); if (mc) cid = mc[1]; }
+  if (!root) { var mp = location.pathname.match(/^(.*?)\/(?:app\/)?courses\//); root = location.protocol + "//" + location.host + (mp ? mp[1] : "") + "/"; }
+  if (cid) return root + "main/gradebook/index.php?cidReq=" + encodeURIComponent(cid) + "&id_session=" + encodeURIComponent(sid) + "&gidReq=0&gradebook=0&origin=";
+  return root + "main/gradebook/my_certificates.php";
 }
 /** Botones de la pantalla final:
  *  CON restricciones → «Descargar certificado» al completar el contenido y aprobar

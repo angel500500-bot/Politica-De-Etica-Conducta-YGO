@@ -330,3 +330,70 @@ li[data-ia].now,p[data-ia].now,span[data-ia].now,div[data-ia].now{background:col
   .flowdec{grid-template-columns:1fr}
   .dia,.dno,.dyes,.dstop,.dact{grid-column:1!important;grid-row:auto!important}
 }
+
+/* ---------- Ajustes finales (comentarios Yargo/Argon) ---------- */
+/* Íconos monocromáticos de línea, en el color del tema de la sección */
+svg.cic.mono{color:var(--theme);flex:0 0 auto}
+.note svg.cic.mono,.btn svg.cic.mono{color:currentColor}
+/* #4 Objetivos: los bloques aparecen al terminar el audio y luego cada 10 s */
+.obj3>*{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s}
+.obj3>*.show{opacity:1;transform:none}
+/* #5 bloques sin ícono */
+.blk.plain{justify-content:center;text-align:center;padding:18px 20px}
+.blk.plain p b{font-size:clamp(16px,1.7vw,19px);margin:0}
+/* #9A «Detente y consulta» ocupa la altura de las tres preguntas */
+.dstop{align-self:stretch;justify-content:center}
+/* #10 botón «Una responsabilidad adicional» y recuadro que reemplaza «En la práctica» */
+.leadbtn{margin-top:12px}
+.leadbox{margin-top:14px}
+/* Encabezados de tarjetas sin ícono */
+.rcard .rh{min-height:0}
+.xcard .xh b,.accit .acch b{padding-top:2px}
+.chan .circ{gap:0;padding:14px;text-align:center}
+.subbtn{padding:14px 16px}
+/* Bloques: habilitación reservada a Sistemas (discreta) */
+.sysunlock{margin-top:6px;font-size:12.5px;color:var(--muted)}
+.sysunlock summary{cursor:pointer;opacity:.7}
+.sysunlock .clave{margin-top:10px}
+
+/* ---------- Entrada de pantalla (primera visita): título → contenido → audio ---------- */
+@keyframes barIn{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+.scene.entering .pad>h2.t,.scene.entering .pad>.kicker{animation:fadeUp .55s both}
+.scene.entering .pad>.tbar{transform-origin:left center;animation:barIn .5s .2s both}
+.scene.entering .pad>p.lead:not([data-g]){animation:fadeIn .55s .5s both}
+.scene.entering .pad>*:not(h2.t):not(.tbar):not(.kicker):not(p.lead):not([data-g]):not(.postn){animation:fadeIn .6s .75s both}
+/* #5 Mensaje de Gerencia General: la cita entra después del título */
+.scene.entering .qcard{animation:fadeUp .8s 1.3s both}
+/* Transiciones suaves en tarjetas sincronizadas */
+.xcard[data-g],.flip[data-g]{transition:opacity .45s,transform .45s,border-color .25s,box-shadow .25s}
+.cardcount[data-g].in.now,.mapfoot[data-g].in.now,.vdetail[data-g].in.now,.sitbox[data-g].in.now{box-shadow:none;transform:none}
+
+/* ---------- #32C · Constancia de compromiso ---------- */
+.cmpcard{max-width:860px;width:100%;margin:6px auto 0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -30px rgba(15,40,70,.45)}
+.cmphead{display:flex;align-items:center;gap:14px;padding:16px 22px;background:var(--theme);color:#fff}
+.cmphead svg.cic.mono{color:#fff}
+.cmphead b{display:block;font-family:var(--display);font-size:clamp(19px,1.9vw,23px);font-weight:600;line-height:1.15}
+.cmphead span{display:block;font-size:14px;opacity:.88;margin-top:2px}
+.cmpbody{padding:clamp(16px,2.2vw,26px);display:grid;gap:16px;background:linear-gradient(180deg,var(--theme-soft),#fff 70%)}
+.cmpintro{margin:0;color:var(--muted);font-size:15px}
+.cmpdoc{background:#fff}
+.cmpcheck{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;transition:border-color .25s,background-color .25s}
+.cmpcheck:hover{border-color:var(--theme)}
+.cmpcheck input{position:absolute;opacity:0;pointer-events:none}
+.cmpcheck .box{flex:0 0 26px;height:26px;border:2px solid #9aa9bb;border-radius:7px;display:grid;place-items:center;color:transparent;background:#fff;transition:all .2s;margin-top:1px}
+.cmpcheck .txt{font-weight:700;font-size:clamp(15px,1.55vw,17px);line-height:1.4;color:var(--ink)}
+.cmpcheck input:focus-visible+.box{box-shadow:0 0 0 3px color-mix(in srgb,var(--theme) 40%,transparent)}
+.cmpcheck input:checked+.box{background:var(--theme);border-color:var(--theme);color:#fff}
+.cmpdone .cmpcheck{border-color:var(--theme);background:var(--theme-soft);cursor:default}
+.cmpok{display:none;margin:0;align-items:center;gap:8px;color:var(--theme);font-weight:700;font-size:14.5px}
+.cmpdone .cmpok{display:flex;animation:fadeUp .4s both}
+
+/* ---------- Íconos monocromáticos: trazo fino, tamaño uniforme, mosaico plano ---------- */
+svg.cic.mono{stroke-width:1.6}
+.cc{background:color-mix(in srgb,var(--theme) 7%,#fff) !important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme) 20%,transparent) !important;color:var(--theme) !important}
+.cc svg.cic{width:54% !important;height:54% !important}
+.inf svg.cic.mono{width:20px;height:20px;opacity:.9}
+.orgstrip .osi{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.orgstrip .osi svg.cic.mono{color:#fff;width:26px;height:26px}
+.cmphead .cmpi{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);flex:0 0 auto}
+.cmphead .cmpi svg{width:24px;height:24px}

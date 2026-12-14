@@ -19,7 +19,7 @@ var COURSE = {
    *      Si se deja vacío, el botón abre la herramienta Documentos del curso. */
   documento: { nombre: "Código de Ética y Conducta", url: "" },
   /* Botón «Descargar certificado» (pantalla final): abre el certificado que
-   * genera Chamilo. Vacío = «Mis certificados» de Chamilo, detectado solo. */
+   * genera Chamilo. Vacío = «Evaluaciones» del curso en Chamilo, detectado solo. */
   certUrl: ""
 };
 

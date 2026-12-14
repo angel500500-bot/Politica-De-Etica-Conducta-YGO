@@ -13,18 +13,19 @@ SLIDES.push(
    Introducción; dos canales (círculos) con su explicación y audio.
    Luego los apartados «Cómo comunicar» y «Buena fe…». «Continuar al caso»
    → #28 cuando ambos apartados estén completos. */
-{ id: "27", menu: "cierre", title: "¿Cómo comunicar un posible incumplimiento?", dependsOn: true, next: "28", nextLabel: "Continuar al caso",
+{ id: "27", menu: "cierre", title: "¿Cómo comunicar un posible incumplimiento?", dependsOn: true, next: "28", nextLabel: "Continuar al caso", noReplay: true,
   hint: "Revisa los dos apartados para continuar al caso",
   narr: [{ k: "27-1-intro", t: "Si tienes conocimiento o dudas razonables sobre un posible incumplimiento del Código, de la normativa aplicable o de las disposiciones internas, no necesitas tener certeza previa para comunicarlo. Puedes acudir a:" },
          { k: "27-2-jefe", t: "Jefe Inmediato. Para comunicar la situación y recibir orientación sobre cómo proceder." },
-         { k: "27-3-otros", t: "Otros canales internos. Gestión Humana o Gerencia General, si no te sientes cómodo comunicándolo a tu Jefe Inmediato o necesitas escalar la situación. También están disponibles los demás canales internos definidos por la Organización." }],
+         { k: "27-3-otros", t: "Otros canales internos. Gestión Humana o Gerencia General, si no te sientes cómodo comunicándolo a tu Jefe Inmediato o necesitas escalar la situación. También están disponibles los demás canales internos definidos por la Organización." },
+         { k: "27-4-invitacion", t: "Antes de continuar al caso, revisa los dos apartados: «Cómo comunicar» y «Buena fe, confidencialidad y no represalias». Selecciona uno para comenzar." }],
   render: function (s) {
-    function ch(g, title, text, icon) { return '<div class="chan"' + G(g) + '><span class="circ">' + cic(icon, 34) + "<b>" + title + "</b></span><p>" + text + "</p></div>"; }
+    function ch(g, title, text, icon) { return '<div class="chan"' + G(g) + '><span class="circ"><b>' + title + "</b></span><p>" + text + "</p></div>"; }
     return head(s) + '<p class="lead"' + G(0) + ">Si tienes conocimiento o dudas razonables sobre un posible incumplimiento del Código, de la normativa aplicable o de las disposiciones internas, <b>no necesitas tener certeza previa para comunicarlo</b>. Puedes acudir a:</p>" +
       '<div class="chans">' + ch(1, "Jefe<br>Inmediato", "Para comunicar la situación y recibir orientación sobre cómo proceder.", "user") +
       ch(2, "Otros canales<br>internos", "Gestión Humana o Gerencia General, si no te sientes cómodo comunicándolo a tu Jefe Inmediato o necesitas escalar la situación. También están disponibles los demás canales internos definidos por la Organización.", "users") + "</div>" +
-      '<div class="subnav postn"><button type="button" class="subbtn il" data-sub="27b"><span class="sbi">' + cic("chatQ", 28) + '</span>Cómo comunicar<span class="sbok">' + svg("check", 13) + " Completado</span>" + svg("chevR", 16) + "</button>" +
-      '<button type="button" class="subbtn il" data-sub="27c"><span class="sbi">' + cic("shield", 28) + '</span>Buena fe, confidencialidad y no represalias<span class="sbok">' + svg("check", 13) + " Completado</span>" + svg("chevR", 16) + "</button></div>";
+      '<div class="subnav"' + G(3) + '><button type="button" class="subbtn il" data-sub="27b">Cómo comunicar<span class="sbok">' + svg("check", 13) + " Completado</span>" + svg("chevR", 16) + "</button>" +
+      '<button type="button" class="subbtn il" data-sub="27c">Buena fe, confidencialidad y no represalias<span class="sbok">' + svg("check", 13) + " Completado</span>" + svg("chevR", 16) + "</button></div>";
   },
   wire: function (sc) { $$("[data-sub]", sc).forEach(function (b) { b.addEventListener("click", function () { goId(b.dataset.sub); }); }); },
   enter: function (sc) { $$("[data-sub]", sc).forEach(function (b) { b.classList.toggle("done", d27(b.dataset.sub)); }); },
@@ -95,6 +96,32 @@ blockSlide({ id: "B3", n: 3, menu: "cierre", reviewId: "27" }),
       big("alert", "var(--warn)", "var(--warn-soft)", "Consecuencias", "El incumplimiento de las disposiciones del Código puede dar lugar a las medidas que correspondan, de conformidad con la normativa interna de la Organización y la legislación aplicable.", "el incumplimiento") +
       big("calcheck", "var(--teal)", "var(--theme-soft)", "Vigencia", "El Código rige desde su aprobación por la Gerencia General de la Organización y es de cumplimiento obligatorio para todas las personas comprendidas en su alcance.", "el código rige") + "</div>";
   }
+},
+
+/* ---------- #32C · Constancia de compromiso ----------
+   Sin audio. El participante marca el compromiso para continuar al certificado.
+   La marca se guarda solo en el avance del curso (suspend_data): al volver
+   aparece ya marcada. No se envía a ningún otro sistema. */
+{ id: "32C", menu: "cierre", title: "Constancia de compromiso",
+  hint: "Marca la casilla de compromiso para continuar",
+  render: function (s) {
+    return head(s) + '<div class="cmpcard"><div class="cmphead"><span class="cmpi">' + cic("shieldCheck", 30) + '</span><div><b>Código de Ética y Conducta</b><span>Compromiso de cumplimiento</span></div></div>' +
+      '<div class="cmpbody"><p class="cmpintro">Antes de recibir tu certificado, revisa el Código cuando lo necesites y confirma tu compromiso.</p>' +
+      '<a class="reslink cmpdoc" data-doc target="_blank" rel="noopener"><span class="ic cc">' + cic("book", 26) + "</span><span>Consultar documento oficial para lectura<small>Documento oficial</small></span><span class=\"go\">" + svg("arrowR", 18) + "</span></a>" +
+      '<label class="cmpcheck"><input type="checkbox" data-cmp><span class="box">' + svg("check", 16) + '</span><span class="txt">Confirmo mi compromiso de cumplir las disposiciones del Código de Ética y Conducta vigente.</span></label>' +
+      '<p class="cmpok" data-cmpok>' + svg("shieldCheck", 17) + ' Compromiso registrado. Ya puedes continuar al certificado.</p></div></div>';
+  },
+  wire: function (sc, s) {
+    wireDocumentLink($("[data-doc]", sc));
+    var c = $("[data-cmp]", sc);
+    c.addEventListener("change", function () {
+      if (!c.checked) return;
+      st("32C").ok = 1; c.disabled = true; sc.classList.add("cmpdone");
+      save(); tryComplete(idx); refreshNav();
+    });
+  },
+  enter: function (sc) { var on = !!st("32C").ok, c = $("[data-cmp]", sc); c.checked = on; c.disabled = on; sc.classList.toggle("cmpdone", on); },
+  ready: function () { return !!st("32C").ok; }
 },
 
 /* ---------- #33 · Recursos y certificado ----------

@@ -27,8 +27,8 @@ function realityCase(o) {
   o.hint = "Responde el caso y escucha la retroalimentación";
   o.render = function (s) {
     return head(s) + '<div class="casegrid">' +
-      '<div class="sitbox"><div class="sithead">' + svg("eye", 17) + " " + (s.header || "En la práctica") + '</div><div class="sittext">' + s.situation + '</div><div class="sitvis">' + s.visual + "</div></div>" +
-      '<div><div class="qn">' + svg("help", 22) + ' ¿Qué deberías hacer?</div><div class="opts" role="radiogroup" aria-label="Alternativas">' +
+      '<div class="sitbox"' + G(0, "lee con atención") + '><div class="sithead">' + svg("eye", 17) + " " + (s.header || "En la práctica") + '</div><div class="sittext">' + s.situation + '</div><div class="sitvis">' + s.visual + "</div></div>" +
+      '<div' + G(0, "selecciona cómo") + '><div class="qn">' + svg("help", 22) + ' ¿Qué deberías hacer?</div><div class="opts" role="radiogroup" aria-label="Alternativas">' +
       s.opts.map(function (t, k) { return '<button type="button" class="opt" role="radio" aria-checked="false" data-opt="' + k + '"><span class="k">' + "ABCD"[k] + "</span><span>" + t + "</span></button>"; }).join("") +
       '</div><div class="submitrow"><button type="button" class="btn primary" data-submit disabled>Enviar ' + svg("arrowR", 16) + '</button><span class="status" data-status aria-live="polite"></span></div>' +
       '<div class="dorite" data-dorite><span class="di">' + svg("thumb", 22) + "</span><div><b>Haz lo correcto</b><p>" + s.doRight + "</p></div></div></div></div>";

@@ -38,7 +38,9 @@ function revealAll(i, stagger) {
 function cueList(i, g, a) {
   var els = groupEls(i, g), n = els.length, low = a.t.toLowerCase(), times = SYNC_TIMES[a.k], prev = 0;
   return els.map(function (el, k) {
-    var cue = el.getAttribute("data-cue"), pos = -1;
+    var cue = el.getAttribute("data-cue"), pos = -1, free = el.hasAttribute("data-free");
+    /* data-free: el elemento puede aparecer antes que otros situados arriba en la pantalla. */
+    if (cue && free) { pos = low.indexOf(cue.toLowerCase()); if (pos >= 0) return { el: el, pos: pos, time: times && times[k] != null ? +times[k] : null }; }
     if (cue) {
       pos = low.indexOf(cue.toLowerCase(), prev);
       if (pos < 0) pos = low.indexOf(cue.toLowerCase());
@@ -66,28 +68,35 @@ function applyCues(i, cues, pos, sec) {
  * @param {boolean} force   reproducir aunque ya se haya escuchado (repetición)
  * @param {number}  startAt posición inicial 0-1 dentro de ese audio (al saltar en la barra)
  */
-function startNarr(i, seg, force, startAt) {
+/* Opciones por audio en s.narr: lead (segundos de silencio al inicio del MP3, se imitan sin MP3)
+   y wait (segundos de pausa antes de que empiece ese audio). */
+function startNarr(i, seg, force, startAt, delayMs, noPlay) {
   var s = SLIDES[i]; if (!s.narr || !s.narr[seg]) return;
   var a = s.narr[seg];
-  var willPlay = audioUnlocked && (force || !heard[a.k] || !RESTRICT);
+  var willPlay = !noPlay && audioUnlocked && (force || !heard[a.k] || !RESTRICT);
   if (willPlay) {
     // Pantalla limpia desde el punto que se va a narrar: lo anterior visible, lo siguiente oculto.
     for (var g = 0; g < s.narr.length; g++) { if (g < seg) revealGroup(i, g); else hideGroup(i, g); }
+    if (seg === 0) $$("[data-tail]", scenes[i]).forEach(function (e) { e.classList.remove("show"); });
     clearNow(i);
   }
   var cues = cueList(i, seg, a);
   prepare(a.k, a.t, function () {
     if (idx !== i) return;
     revealGroup(i, seg);
-    if (seg + 1 < s.narr.length) startNarr(i, seg + 1, force);
+    if (seg + 1 < s.narr.length) startNarr(i, seg + 1, force, 0, (s.narr[seg + 1].wait || 0) * 1000);
     else { clearNow(i); scenes[i].classList.add("narrdone"); fitScene(scenes[i]); if (s.afterNarr) s.afterNarr(scenes[i], s); introUnlock(i); tryComplete(i); }
   });
-  P.itemAudio = false;
+  P.itemAudio = false; P.lead = a.lead || 0; P.tail = a.tail || 0;
+  if (P.tail) P.onTail = function (t) { $$("[data-tail]", scenes[i]).forEach(function (e) { if (t >= +e.dataset.tail && !e.classList.contains("show")) { e.classList.add("show"); fitScene(scenes[i]); } }); };
   P.track = { slide: i, seg: seg, base: 0, total: 0 }; refreshTrack();
   renderProgress(0); // (antes de enlazar los cues: no resalta nada mientras no suene)
   P.onTick = function (r, pos, sec) { applyCues(i, cues, pos, sec); };
   if (startAt) P.startAt = startAt;
-  if (willPlay) play();
+  if (willPlay) {
+    if (delayMs) setTimeout(function () { if (idx === i && P.key === a.k && !P.playing && !P.ended) play(); }, delayMs);
+    else play();
+  }
 }
 /** Deja la barra en estado "escuchado" al volver a una pantalla ya completada. */
 function showHeardTrack(i) {

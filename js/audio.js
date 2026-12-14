@@ -89,8 +89,13 @@ function renderProgress(r) {
   seekFill.style.transform = "scaleX(" + g.toFixed(4) + ")";
   knob.style.left = (g * 100).toFixed(3) + "%";
   tCur.textContent = fmt(base + cur); tTot.textContent = fmt(total);
-  if (P.mode !== "tts") P.syncPos = r * P.len;
+  var mp3 = P.mode === "webaudio" || P.mode === "audio";
+  if (P.tail && mp3) { var tv = r * P.est, vEnd = Math.max(0.1, P.est - P.tail); P.tailT = tv >= vEnd ? tv - vEnd : -1; }
+  if (P.tail && mp3 && !P.lead) { P.syncPos = P.tailT >= 0 ? P.len : (r * P.est) / Math.max(0.1, P.est - P.tail) * P.len; }
+  else if (P.lead && mp3) { var tl = r * P.est; P.syncPos = tl < P.lead ? -10 : (tl - P.lead) / Math.max(0.1, P.est - P.lead) * P.len; }
+  else if (P.mode !== "tts" || P.leadWait) P.syncPos = P.leadWait ? -10 : r * P.len;
   if (P.onTick) P.onTick(r, P.syncPos, cur);
+  if (P.onTail && P.tailT >= 0) P.onTail(P.tailT);
   if (!P.ccOn) return;
   var pos = P.syncPos, ai = -1;
   for (var i = 0; i < P.words.length; i++) { if (pos >= P.words[i].start) ai = i; else break; }
@@ -108,7 +113,7 @@ function updateSeekLock() { var locked = RESTRICT && !isHeard(); seek.classList.
 function prepare(key, text, onEnd) {
   stopPlayback(true); TOK++; var my = TOK;
   P.key = key || ""; P.text = text || ""; P.onEnd = onEnd || null; P.onTick = null; P.mode = ""; P.decided = false; P.ended = false;
-  P.pendingPlay = false; P.len = P.text.length; P.offset = 0; P.buffer = null; P.startAt = 0; P.syncPos = 0; P.dispG = 0; P.track = null; _lastWord = -1;
+  P.lead = 0; P.leadWait = false; P.tail = 0; P.tailT = -1; P.inTail = false; P.onTail = null; P.pendingPlay = false; P.len = P.text.length; P.offset = 0; P.buffer = null; P.startAt = 0; P.syncPos = 0; P.dispG = 0; P.track = null; _lastWord = -1;
   P.est = durOf(P.key, P.text);
   buildTranscript(); renderProgress(0); setPlayIcon(false); updateSeekLock(); playBtn.disabled = !P.text; setSrc("");
   if (!P.key || missing[P.key]) { P.decided = true; P.mode = "tts"; setSrc("tts"); return; }
@@ -156,6 +161,11 @@ function beginPlayback() {
   var r = P.startAt || 0; P.startAt = 0; P.ended = false;
   if (P.mode === "webaudio") startWeb(r ? r * P.buffer.duration : P.offset);
   else if (P.mode === "audio") { if (r) { try { AU.currentTime = r * (AU.duration || 0); } catch (e) {} } startAudio(); }
+  else if (P.lead && !r && !P.offset) {
+    /* Sin MP3: se respeta el silencio inicial (lead) antes de la voz del sistema. */
+    var my = TOK, g0 = ++P.gen; P.playing = true; P.leadWait = true; setPlayIcon(true); renderProgress(0);
+    setTimeout(function () { if (TOK !== my || P.gen !== g0 || !P.playing) return; P.leadWait = false; startTTS(0); }, P.lead * 1000);
+  }
   else startTTS(r ? wordSnap(r * P.len) : P.offset);
 }
 
@@ -201,6 +211,10 @@ function ttsChunks(text, from) {
   }
   return out;
 }
+/* Velocidad de la voz del sistema (palabras/s), ajustada con cada frase pronunciada: las voces
+   en línea (Google) no informan la palabra en curso y con una velocidad fija el contenido
+   aparecía con retraso en las frases largas. */
+var TTS_WPS = 2.8;
 function startTTS(pos) {
   P.ended = false; P.playing = true; setPlayIcon(true); P.mode = P.mode === "sim" ? "sim" : "tts";
   P.offset = pos || 0; P.syncPos = P.offset; P.ttsBoundary = false; P.gen++; P.t0 = performance.now(); P.pos0 = P.offset;
@@ -211,14 +225,16 @@ function startTTS(pos) {
   var chunks = ttsChunks(P.text, P.offset), ci = 0;
   function next() {
     if (TOK !== my || gen !== P.gen || !P.playing) return;
-    if (ci >= chunks.length) { knownDur[P.key] = knownDur[P.key] || (performance.now() - P.t0) / 1000 / Math.max(0.05, 1 - P.pos0 / Math.max(1, P.len)); renderProgress(1); onPlaybackEnd(); return; }
+    if (ci >= chunks.length) { knownDur[P.key] = knownDur[P.key] || (performance.now() - P.t0) / 1000 / Math.max(0.05, 1 - P.pos0 / Math.max(1, P.len)); if (P.tail) { startTail(); return; } renderProgress(1); onPlaybackEnd(); return; }
     var c = chunks[ci++], started = false, done = false, wd;
-    P.chunk = c; P.chunkStart = performance.now(); P.chunkEst = Math.max(1, (c.t.match(/\S+/g) || []).length / 2.55); P.syncPos = c.s; P.ttsBoundary = false;
+    P.chunk = c; P.chunkStart = performance.now(); P.chunkEst = Math.max(1, (c.t.match(/\S+/g) || []).length / TTS_WPS); P.syncPos = c.s; P.ttsBoundary = false;
     var u = new SpeechSynthesisUtterance(c.t); u.lang = VOICE ? VOICE.lang : "es-ES"; if (VOICE) u.voice = VOICE; u.rate = 1; u.volume = P.vol;
     var fin = function () {
       if (done) return; done = true; clearTimeout(wd); if (gen !== P.gen) return;
       var el = performance.now() - P.chunkStart;
       if ((!started || el < P.chunkEst * 1000 * 0.3) && c.t.length > 25) { try { synth.cancel(); } catch (e) {} P.gen++; startSim(c.s); return; }
+      var nw = (c.t.match(/\S+/g) || []).length;
+      if (started && nw >= 5 && el > 800) { var w = nw / (el / 1000); if (w > 1.5 && w < 5) TTS_WPS = TTS_WPS * 0.4 + w * 0.6; }
       setTimeout(next, 40);
     };
     u.onstart = function () { started = true; P.chunkStart = performance.now(); };
@@ -256,7 +272,7 @@ function startSim(fromChar) {
 function loopSim() {
   if (!P.playing || P.mode !== "sim") return;
   var r = (performance.now() - P.simStart) / (P.est * 1000);
-  if (r >= 1) { renderProgress(1); onPlaybackEnd(); return; }
+  if (r >= 1) { if (P.tail) { startTail(); return; } renderProgress(1); onPlaybackEnd(); return; }
   renderProgress(r); P.raf = requestAnimationFrame(loopSim);
 }
 function curRatio() {
@@ -274,6 +290,20 @@ function stopPlayback(silent) {
   if (synth) { try { synth.cancel(); } catch (e) {} }
   P.playing = false; if (P.raf) cancelAnimationFrame(P.raf); if (!silent) setPlayIcon(false);
 }
+/** Sin MP3: tras la voz del sistema se espera el silencio final (tail) antes de terminar. */
+function startTail() {
+  var my = TOK, g0 = P.gen, t0 = performance.now(); P.inTail = true; P.syncPos = P.len;
+  (function loop() {
+    if (TOK !== my || P.gen !== g0 || !P.playing) return;
+    var t = (performance.now() - t0) / 1000; P.tailT = t;
+    var g = Math.min(1, (P.est + t) / (P.est + P.tail));
+    seekFill.style.transform = "scaleX(" + g.toFixed(4) + ")"; knob.style.left = (g * 100).toFixed(3) + "%";
+    tCur.textContent = fmt(P.est + t); tTot.textContent = fmt(P.est + P.tail);
+    if (P.onTail) P.onTail(t);
+    if (t >= P.tail) { P.inTail = false; P.est += P.tail; if (P.track && P.track.total) P.track.total += P.tail; renderProgress(1); onPlaybackEnd(); return; }
+    P.raf = requestAnimationFrame(loop);
+  })();
+}
 /** Fin del audio: se marca como escuchado completo y se notifica. */
 function onPlaybackEnd() {
   if (P.ended) return; P.ended = true; P.playing = false; setPlayIcon(false); if (P.raf) cancelAnimationFrame(P.raf);
@@ -289,7 +319,7 @@ function play() {
   if (P.playing) { pausePlayback(); return; }
   if (!P.text) return;
   // Si ya terminó la narración de la pantalla, se vuelve a escuchar desde el inicio (con sincronización).
-  if (P.ended && !P.itemAudio && SLIDES[idx] && SLIDES[idx].narr && narrHeard(idx)) { startNarr(idx, 0, true); return; }
+  if (P.ended && !P.itemAudio && SLIDES[idx] && SLIDES[idx].narr && narrHeard(idx)) { var rs = scenes[idx]; rs.classList.remove("narrdone"); if (SLIDES[idx].replay) SLIDES[idx].replay(rs); startNarr(idx, 0, true); return; }
   if (!P.decided) { P.pendingPlay = true; return; }
   beginPlayback();
 }

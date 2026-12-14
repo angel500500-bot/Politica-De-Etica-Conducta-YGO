@@ -93,8 +93,14 @@ var CICONS = {
 };
 var _cicN = 0;
 /** Ícono a color. Los degradados reciben un id único por uso. */
+/* Íconos MONOCROMÁTICOS de línea (color del tema de la sección).
+   Los nombres «a color» se traducen a su equivalente de línea de js/icons.js. */
+var MONO = { docLock: "lock", personStar: "award", checkBtn: "check", bookBulb: "book", memo2: "list", trophy: "award",
+  pause: "pausec", detective: "spy", speech: "chat", peopleChat: "chat", chatQ: "help", moneyBag: "coins", barchart: "chart",
+  locked: "lock", docEdit: "fileSign", office: "briefcase", moneyWings: "money", stop: "hand", heart: "heart", star: "star",
+  compass: "compass", scroll: "file", person2: "user", notebook: "book", lock: "lock", calcheck: "calcheck" };
 function cic(name, size) {
-  var d = CICONS[name]; if (!d) return svg(name, size);
-  var u = "c" + (++_cicN) + "_", b = d[2].replace(/id="([^"]+)"/g, 'id="' + u + '$1"').replace(/url\(#([^)]+)\)/g, "url(#" + u + "$1)").replace(/href="#([^"]+)"/g, 'href="#' + u + '$1"');
-  return '<svg class="cic" width="' + (size || 28) + '" height="' + (size || 28) + '" viewBox="0 0 ' + d[0] + " " + d[1] + '" aria-hidden="true" focusable="false">' + b + "</svg>";
+  var n = MONO[name] || name; if (!ICON[n]) n = "check";
+  var w = Math.round((size || 28) * 0.78);
+  return '<svg class="cic mono" width="' + w + '" height="' + w + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICON[n] + "</svg>";
 }

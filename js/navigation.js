@@ -79,21 +79,34 @@ function go(i) {
   audioUnlocked = true; primeAudio(); closeToc(); show(i); return true;
 }
 /** Muestra la pantalla i y prepara su audio e interacción. */
+var VISITED = {}; // pantallas abiertas en esta sesión
+var ENTER_MS = 1000; // pausa entre la entrada del título y el inicio del audio
 function show(i) {
-  stopPlayback(); idx = i; if (i > maxReached) maxReached = i; seen[i] = true;
+  var wasSeen = !!seen[i]; stopPlayback(); idx = i; if (i > maxReached) maxReached = i; seen[i] = true;
   var s = SLIDES[i], sc = scenes[i];
   applyTheme(s.menu);
   scenes.forEach(function (x, k) { x.classList.toggle("active", k === i); x.setAttribute("aria-hidden", k === i ? "false" : "true"); });
   $("#player").classList.toggle("off", !s.narr);
   if (!s.narr) { prepare("", "", null); transcript.classList.remove("on"); } else if (P.ccOn) transcript.classList.add("on");
   var revisit = slideDone[i] || (s.narr && narrHeard(i));
+  /* Regreso a una pantalla ya visitada en esta sesión: se muestra todo y el reproductor
+     queda como escuchado (no se reinicia). Con ▶ se vuelve a escuchar con sus transiciones. */
+  if (!revisit && s.narr && VISITED[i]) { s.narr.forEach(function (a) { heard[a.k] = true; }); revisit = true; save(); }
+  VISITED[i] = true;
+  /* noReplay: al regresar a la pantalla se muestra todo y el audio pendiente queda en el
+     reproductor (no se reinicia automáticamente). */
+  var quiet = !revisit && !!s.noReplay && wasSeen && !!s.narr;
   // .narrdone: muestra los elementos .post (los que aparecen al terminar la locución)
-  sc.classList.toggle("narrdone", !!revisit || !s.narr || (!RESTRICT && !audioUnlocked));
+  sc.classList.toggle("narrdone", !!revisit || quiet || !s.narr || (!RESTRICT && !audioUnlocked));
   sc.classList.toggle("introlock", RESTRICT && !!s.narr && !narrHeard(i));
   if (s.reset) s.reset(sc, s, revisit);
   if (!s.wired) { s.wired = true; if (s.wire) s.wire(sc, s); }
-  if (revisit || (!RESTRICT && !audioUnlocked)) revealAll(i, revisit ? 0 : 90); else hideAll(i);
-  if (s.narr) { if (revisit) showHeardTrack(i); else if (s.narrDelay && audioUnlocked) setTimeout(function () { if (idx === i && !narrHeard(i)) startNarr(i, 0); }, s.narrDelay); else startNarr(i, 0); }
+  if (revisit || quiet || (!RESTRICT && !audioUnlocked)) revealAll(i, revisit || quiet ? 0 : 90); else hideAll(i);
+  /* Primera visita: entra el título, luego el contenido y después inicia el audio. */
+  var entering = !revisit && !quiet && !!sc.querySelector(".pad>h2.t");
+  sc.classList.remove("entering"); void sc.offsetWidth;
+  if (entering) sc.classList.add("entering"); // se mantiene mientras la pantalla esté activa (evita repetir animaciones)
+  if (s.narr) { if (revisit) showHeardTrack(i); else if (quiet) startNarr(i, 0, false, 0, 0, true); else startNarr(i, 0, false, 0, Math.max(s.narrDelay || 0, entering ? ENTER_MS : 0)); }
   if (s.enter) s.enter(sc, s, revisit);
   $("#sceneLabel").textContent = "Pantalla " + (i + 1) + " de " + SLIDES.length;
   refreshProgressUI(); refreshNav();

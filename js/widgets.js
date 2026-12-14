@@ -67,7 +67,7 @@ function openPop(sc, html) { var p = $("[data-pop]", sc); if (html != null) $("[
 function wirePop(sc, onClose) { var p = $("[data-pop]", sc); $("[data-popclose]", p).addEventListener("click", function () { p.hidden = true; if (onClose) onClose(); fitScene(sc); }); p.addEventListener("click", function (e) { if (e.target === p) { p.hidden = true; if (onClose) onClose(); } }); }
 
 /* ---------- Contador «n de N revisados» ---------- */
-function counter(n, txt) { return '<div class="cardcount" data-count><span class="bar"><i></i></span><span data-ctxt>0 de ' + n + " " + (txt || "revisados") + "</span></div>"; }
+function counter(n, txt, at) { return '<div class="cardcount" data-count' + (at || "") + '><span class="bar"><i></i></span><span data-ctxt>0 de ' + n + " " + (txt || "revisados") + "</span></div>"; }
 function setCounter(sc, k, n, txt) { var c = $("[data-count]", sc); if (!c) return; $("i", c).style.width = (k / n * 100) + "%"; $("[data-ctxt]", c).textContent = k + " de " + n + " " + (txt || "revisados"); }
 
 /** Franja de ejemplo práctico con fotografía. */
@@ -76,11 +76,14 @@ function practice(o) {
     '<div class="pbody"><div class="ptag">' + svg("eye", 15) + " " + (o.tag || "En la práctica") + "</div>" + (o.text ? '<p class="psit">' + o.text + "</p>" : "") + (o.q ? '<p class="pq">' + o.q + "</p>" : "") + (o.extra || "") + "</div></div>";
 }
 /** Botón «Haz lo correcto» + orientación (oculta hasta pulsarlo). */
-function doRight(text, extra) {
+function doRight(text, extra, noTitle) {
   return '<button type="button" class="btn primary dobtn il" data-do>' + svg("thumb", 16) + " Haz lo correcto " + svg("chevR", 14) + "</button>" +
-    '<div class="doright" data-dobox hidden><span class="di">' + svg("thumb", 20) + '</span><div><b>Haz lo correcto</b><p>' + text + "</p>" + (extra || "") + "</div></div>";
+    '<div class="doright" data-dobox hidden><span class="di">' + svg("thumb", 20) + "</span><div>" + (noTitle ? "" : "<b>Haz lo correcto</b>") + "<p>" + text + "</p>" + (extra || "") + "</div></div>";
 }
 function showDoRight(sc) { var b = $("[data-dobox]", sc); if (b) b.hidden = false; var d = $("[data-do]", sc); if (d) d.classList.add("used"); fitScene(sc); }
+
+/** Bloque de texto sin ícono (p. ej. #5). */
+function pblk(title, cue) { return '<div class="blk center big plain"' + G(0, cue) + "><p><b>" + title + "</b></p></div>"; }
 
 /** Fotografía simple. */
 function foto(file, alt, cls, attrs) { return '<figure class="foto' + (cls ? " " + cls : "") + '"' + (attrs || "") + '><img src="assets/img/fotos/' + file + '" alt="' + esc(alt || "") + '"></figure>'; }

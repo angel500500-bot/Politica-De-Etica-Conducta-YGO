@@ -134,11 +134,13 @@ function blockSlide(o) {
     var b = BS(n), pct = Math.round(ok / NQ * 100), pass = b.ok >= 0, left = attemptsLeft(n);
     var html = '<div class="bqres ' + (pass ? "pass" : left ? "fail" : "pend") + '"><span class="bqric">' + cic(pass ? "trophy" : left ? "refresh" : "locked", 60) + "</span>" +
       "<h3>Acertaste " + ok + " de " + NQ + " — " + pct + " %.</h3>";
-    if (pass) html += '<p class="big">Puedes continuar.</p><p class="muted">Bloque aprobado con ' + b.ok + "/20. " + (n < 3 ? "Vuelve a los temas para continuar." : "Continúa con la capacitación.") + "</p>";
+    if (pass) html += '<p class="big">Puedes continuar.</p><p class="muted">Bloque aprobado. ' + (n < 3 ? "Vuelve a los temas para continuar." : "Continúa con la capacitación.") + "</p>";
     else if (left) html += '<p class="big">Aún no apruebas este bloque.</p><p class="muted">Necesitas al menos ' + BLOCK_CFG.passOk + " respuestas correctas de " + NQ + ". Te " + (left === 1 ? "queda 1 intento" : "quedan " + left + " intentos") + ".</p>" +
       '<div class="submitrow center"><button type="button" class="btn ghost" data-review>' + svg("book", 16) + ' Revisar los temas</button><button type="button" class="btn primary" data-retry>' + svg("refresh", 16) + " Volver a intentar</button></div>";
-    else html += '<p class="big">Bloque pendiente.</p><p class="muted">Agotaste los intentos disponibles. Gestión Humana coordinará contigo un refuerzo y te entregará una clave para habilitar una nueva oportunidad.</p>' +
-      '<div class="clave"><label for="clave' + n + '">Clave de Gestión Humana</label><div><input id="clave' + n + '" type="text" autocomplete="off" spellcheck="false" data-key><button type="button" class="btn primary" data-unlock>Habilitar intentos</button></div><small data-kmsg aria-live="polite"></small></div>' +
+    /* Intentos agotados: no se pide clave al colaborador. Gestión Humana solicita a Sistemas
+       la nueva oportunidad; Sistemas la habilita con su clave desde el enlace discreto. */
+    else html += '<p class="big">Has agotado los tres intentos de este bloque.</p><p class="muted">Acércate a Gestión Humana para recibir orientación y coordinar la continuación de la capacitación.</p>' +
+      '<details class="sysunlock"><summary>Uso exclusivo de Sistemas</summary><div class="clave"><label for="clave' + n + '">Clave de habilitación</label><div><input id="clave' + n + '" type="password" autocomplete="off" spellcheck="false" data-key><button type="button" class="btn primary" data-unlock>Habilitar intentos</button></div><small data-kmsg aria-live="polite"></small></div></details>' +
       '<div class="submitrow center"><button type="button" class="btn ghost" data-review>' + svg("book", 16) + " Revisar los temas</button></div>";
     var box = view(sc, html + "</div>");
     var rv = $("[data-review]", box); if (rv) rv.addEventListener("click", function () { if (o.reviewGroup) toMap(o.reviewGroup); else goId(o.reviewId); });
@@ -147,7 +149,7 @@ function blockSlide(o) {
       var inp = $("[data-key]", box);
       var tryKey = function () {
         var v = (inp.value || "").trim().toUpperCase();
-        if (!v || sha256(v) !== CLAVE_HASH) { $("[data-kmsg]", box).textContent = "La clave no es válida. Verifícala con Gestión Humana."; return; }
+        if (!v || sha256(v) !== CLAVE_HASH) { $("[data-kmsg]", box).textContent = "La clave no es válida."; return; }
         var bb = BS(n), d = new Date(); bb.r++; bb.att = 0;
         putInteraction({ id: "B" + n + "_REINICIO_" + bb.r + "_" + stamp(d), type: "performance", time: hhmmss(d), resp: "CLAVE_GH", result: "neutral" });
         saveNow(); startView(sc);

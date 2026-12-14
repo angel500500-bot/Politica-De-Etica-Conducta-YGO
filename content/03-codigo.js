@@ -40,17 +40,17 @@ SLIDES.push(
    Los tres grupos aparecen sincronizados con el audio. Sin «Siguiente»:
    el participante entra al tema destacado con «Continuar aquí».
    Al volver al mapa no se repite el audio ni la animación. */
-{ id: "09", menu: "codigo", title: "El Código en nuestro trabajo diario", req: ["06A"], hideNext: true, next: "27",
+{ id: "09", menu: "codigo", title: "El Código en nuestro trabajo diario", req: ["06A"], hideNext: true, next: "27", noReplay: true,
   showNext: function () { return mapAllDone(); },
   narr: [{ k: "09-mapa", t: "Ya conoces el propósito del Código, a quiénes aplica y nuestros principios y valores. Ahora revisaremos once temas organizados en tres grupos. Primero, cómo asumimos nuestras responsabilidades. Luego, cómo cuidamos la información y los recursos. Finalmente, cómo actuamos con integridad y respeto. A través de ejemplos y casos prácticos, veremos cómo aplicar estos lineamientos en las situaciones que pueden presentarse en nuestro trabajo diario." }],
   render: function (s) {
     return head(s, "Explora los temas y reconoce cómo aplicar el Código en tus decisiones.") + '<div class="mapgrid">' + MAP_GROUPS.map(function (gr) {
-      return '<div class="mapcol" data-mg="' + gr.g + '"' + G(0, gr.cue) + '><div class="mh"><span class="mhi">' + cic(gr.ic, 30) + "</span>" + gr.n + "</div>" +
+      return '<div class="mapcol" data-mg="' + gr.g + '"' + G(0, gr.cue) + '><div class="mh">' + gr.n + "</div>" +
         MAP_ITEMS.map(function (it, k) {
           if (it.g !== gr.g) return "";
           return '<button type="button" class="mapit' + (it.block ? " blockit" : "") + ' il" data-mi="' + k + '"><span class="ms"></span><span class="mn">' + it.n + '</span><span class="here">Continuar aquí ' + svg("arrowR", 13) + "</span></button>";
         }).join("") + "</div>";
-    }).join("") + '</div><div class="mapfoot"><span>' + svg("refresh", 15) + ' Al terminar cada tema, vuelve a este mapa para continuar.</span><span class="mcount" data-mcount></span></div>';
+    }).join("") + '</div><div class="mapfoot"' + G(0, "a través de ejemplos") + '><span>' + svg("refresh", 15) + ' Al terminar cada tema, vuelve a este mapa para continuar.</span><span class="mcount" data-mcount></span></div>';
   },
   wire: function (sc) {
     $$("[data-mi]", sc).forEach(function (b) {
@@ -90,7 +90,7 @@ SLIDES.push(
         '<div class="dno" style="grid-row:' + r + '"' + G(0, x[1]) + "><span>No / Tengo dudas</span>" + svg("arrowR", 18) + "</div>" +
         '<div class="dyes" style="grid-row:' + (r + 1) + '"' + G(0, k < 2 ? q[k + 1][1] : "si las tres") + ">Sí " + svg("arrowD", 15) + "</div>";
     });
-    h += '<div class="dstop" style="grid-row:1/6"' + G(0, "si alguna respuesta") + '><span class="dic">' + cic("stop", 40) + "</span><b>Detente y consulta</b><p>Solicita orientación antes de actuar.</p></div>" +
+    h += '<div class="dstop" style="grid-row:1/6"' + G(0, "si alguna respuesta") + ' data-free><span class="dic">' + cic("stop", 40) + "</span><b>Detente y consulta</b><p>Solicita orientación antes de actuar.</p></div>" +
       '<div class="dact" style="grid-row:7" data-act' + G(0, "si las tres respuestas") + '><span class="dic">' + cic("checkBtn", 34) + "</span><div><b>Actúa con responsabilidad</b><p>Cumple los procedimientos y las autorizaciones que correspondan.</p></div></div>";
     return head(s, "Antes de actuar, revisa estas preguntas. Si tienes dudas, solicita orientación.") + '<div class="flowdec">' + h + "</div>";
   },
@@ -99,44 +99,53 @@ SLIDES.push(
 },
 
 /* ---------- #10 · Responsabilidades y lineamientos de conducta ----------
-   Audios 1-3 → tres bloques. Luego (sin audio) situación + «Haz lo correcto».
-   Al pulsarlo: orientación + audio 4 → «Una responsabilidad adicional…» + audio 5. */
+   Audios 1-3 → tres bloques. Audio 4 (breve) presenta «En la práctica».
+   «Haz lo correcto» → orientación + su audio → botón «Una responsabilidad adicional».
+   Al pulsarlo, «En la práctica» se retira y en su lugar aparece la responsabilidad
+   adicional con su fotografía, sincronizada con su audio. */
 (function () {
   var A4 = IA("10-4-haz-lo-correcto", "Antes de comenzar, consulta el procedimiento vigente y aclara tus dudas con tu jefe inmediato o la instancia correspondiente. La experiencia de un compañero puede ayudarte, pero no sustituye las disposiciones internas. Consultar también forma parte de tus responsabilidades."),
       A5 = IA("10-5-responsabilidad-adicional", "Si formas parte del personal de dirección y confianza, te corresponde promover una cultura ética dentro de tu equipo y liderar con el ejemplo. Gestiona oportunamente las situaciones que puedan representar riesgos éticos o incumplimientos. Fomenta un ambiente que facilite las consultas y los reportes de buena fe.");
   function lead(sc, play) {
+    st("10").lb = true; save();
+    $("[data-prac]", sc).hidden = true; $("[data-leadbtn]", sc).hidden = true;
     var L = $("[data-lead]", sc); L.hidden = false; fitScene(sc);
     if (play) playItem(A5, L); else revealItem(L, A5.k);
   }
   return { id: "10", menu: "codigo", title: "Responsabilidades y lineamientos de conducta", prev: "09", next: "09", nextLabel: "Volver al mapa",
     narr: [{ k: "10-1-integridad-respeto", t: "Actúa con ética, transparencia, diligencia y profesionalismo en tus funciones. Mantén relaciones de respeto y cordialidad con compañeros, clientes, proveedores y terceros. Evita conductas que puedan afectar la reputación, la imagen o los intereses de la Organización." },
            { k: "10-2-cumple-informado", t: "Cumple el Código, las políticas internas, los procedimientos y la normativa aplicable. Participa en las capacitaciones que disponga la Organización y mantente informado sobre las disposiciones internas vigentes." },
-           { k: "10-3-recursos-consulta", t: "Utiliza adecuadamente los bienes, recursos y herramientas que proporciona la Organización. Consulta a tu Jefe Inmediato o a Gestión Humana cuando tengas dudas sobre cómo aplicar o interpretar las disposiciones internas. Reporta oportunamente cualquier incumplimiento o conducta contraria a los principios y disposiciones del Código." }],
+           { k: "10-3-recursos-consulta", t: "Utiliza adecuadamente los bienes, recursos y herramientas que proporciona la Organización. Consulta a tu Jefe Inmediato o a Gestión Humana cuando tengas dudas sobre cómo aplicar o interpretar las disposiciones internas. Reporta oportunamente cualquier incumplimiento o conducta contraria a los principios y disposiciones del Código." },
+           { k: "10-3b-en-la-practica", t: "Ahora lee la situación y piensa qué harías antes de comenzar. Luego, selecciona «Haz lo correcto»." }],
     extraAudio: [A4, A5],
-    hint: "Pulsa «Haz lo correcto» y escucha la orientación",
+    hint: "Revisa «Haz lo correcto» y la responsabilidad adicional",
     render: function (s) {
-      var b = [["handshake", "Actúa con integridad y respeto", ["Actúa con ética y profesionalismo.", "Mantén un trato respetuoso.", "Cuida la reputación de la Organización."]],
-        ["book", "Cumple y mantente informado", ["Cumple las normas y los procedimientos.", "Participa en las capacitaciones.", "Mantente actualizado."]],
-        ["chatQ", "Cuida los recursos, consulta y comunica", ["Usa adecuadamente los recursos.", "Consulta tus dudas.", "Reporta oportunamente posibles incumplimientos."]]];
+      var b = [["Actúa con integridad y respeto", ["Actúa con ética y profesionalismo.", "Mantén un trato respetuoso.", "Cuida la reputación de la Organización."]],
+        ["Cumple y mantente informado", ["Cumple las normas y los procedimientos.", "Participa en las capacitaciones.", "Mantente actualizado."]],
+        ["Cuida los recursos, consulta y comunica", ["Usa adecuadamente los recursos.", "Consulta tus dudas.", "Reporta oportunamente posibles incumplimientos."]]];
       return head(s, "Cada persona debe llevar estas responsabilidades a la práctica en sus funciones.") +
-        '<div class="grid g3">' + b.map(function (x, k) { return '<div class="rcard"' + G(k) + '><div class="rh">' + cic(x[0], 30) + "<b>" + x[1] + "</b></div><ul>" + x[2].map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>"; }).join("") + "</div>" +
-        '<div class="split even postn r10">' + practice({ img: "resp-situacion.jpg", alt: "Colaboradora revisando una actividad", text: "Te asignan una actividad que no realizas habitualmente y no tienes claro qué procedimiento corresponde. Un compañero te dice: «Hazlo como siempre lo hacemos».", q: "¿Qué harías antes de comenzar?",
-          extra: doRight('<span' + GI(A4.k, "antes de comenzar") + '>Consulta el procedimiento vigente y aclara tus dudas con tu jefe inmediato o la instancia correspondiente antes de realizar la actividad. La experiencia de un compañero puede ayudarte, pero no sustituye las disposiciones internas.</span>', '<p class="em"' + GI(A4.k, "consultar también") + ">Consultar también forma parte de tus responsabilidades.</p>") }) +
+        '<div class="grid g3">' + b.map(function (x, k) { return '<div class="rcard"' + G(k) + '><div class="rh"><b>' + x[0] + "</b></div><ul>" + x[1].map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>"; }).join("") + "</div>" +
+        '<div class="r10" data-prac' + G(3) + ">" + practice({ img: "resp-situacion.jpg", alt: "Colaboradora revisando una actividad", cls: "wide", text: "Te asignan una actividad que no realizas habitualmente y no tienes claro qué procedimiento corresponde. Un compañero te dice: «Hazlo como siempre lo hacemos».", q: "¿Qué harías antes de comenzar?",
+          extra: doRight('<span' + GI(A4.k, "antes de comenzar") + '>Consulta el procedimiento vigente y aclara tus dudas con tu jefe inmediato o la instancia correspondiente antes de realizar la actividad. La experiencia de un compañero puede ayudarte, pero no sustituye las disposiciones internas.</span>', '<p class="em"' + GI(A4.k, "consultar también") + ">Consultar también forma parte de tus responsabilidades.</p>", true) +
+          '<button type="button" class="btn primary leadbtn" data-leadbtn hidden>Una responsabilidad adicional ' + svg("arrowR", 16) + "</button>" }) + "</div>" +
         '<div class="leadbox" data-lead hidden><div><b class="lt">Una responsabilidad adicional…</b><p class="ls">Si formas parte del personal de dirección y confianza:</p><ul>' +
         '<li' + GI(A5.k, "si formas parte") + ">Promueve la ética en tu equipo y lidera con el ejemplo.</li>" +
         '<li' + GI(A5.k, "gestiona oportunamente") + ">Gestiona oportunamente situaciones que puedan representar riesgos éticos o incumplimientos.</li>" +
-        '<li' + GI(A5.k, "fomenta un ambiente") + ">Facilita las consultas y los reportes de buena fe, creando un ambiente de confianza.</li></ul></div>" + foto("resp-liderazgo.jpg", "Líder conversando con su equipo") + "</div></div>";
+        '<li' + GI(A5.k, "fomenta un ambiente") + ">Facilita las consultas y los reportes de buena fe, creando un ambiente de confianza.</li></ul></div>" + foto("resp-liderazgo.jpg", "Líder conversando con su equipo") + "</div>";
     },
     wire: function (sc, s) {
       $("[data-do]", sc).addEventListener("click", function () {
         st("10").or = true; showDoRight(sc); save();
-        playItem(A4, $("[data-dobox]", sc), function () { lead(sc, true); });
+        playItem(A4, $("[data-dobox]", sc), function () { $("[data-leadbtn]", sc).hidden = false; fitScene(sc); });
       });
+      $("[data-leadbtn]", sc).addEventListener("click", function () { lead(sc, true); });
     },
     enter: function (sc) {
-      var o = st("10"); $("[data-dobox]", sc).hidden = !o.or; $("[data-lead]", sc).hidden = true;
+      var o = st("10");
+      $("[data-dobox]", sc).hidden = !o.or; $("[data-lead]", sc).hidden = true; $("[data-prac]", sc).hidden = false; $("[data-leadbtn]", sc).hidden = true;
       if (o.or) { showDoRight(sc); revealItem(sc, A4.k); }
-      if (H(A4)) lead(sc, !H(A5) && audioUnlocked && narrHeard(sc.dataset.i | 0));
+      if (o.lb) lead(sc, !H(A5) && audioUnlocked);
+      else if (H(A4)) $("[data-leadbtn]", sc).hidden = false;
     },
     ready: function () { return !!st("10").or && H(A4) && H(A5); }
   };
@@ -177,9 +186,9 @@ SLIDES.push(
     hint: "Revisa los tres bloques y escucha el cierre",
     render: function (s) {
       return head(s, "Identifica cuándo un interés o vínculo personal puede influir en tus decisiones laborales.") + '<div class="grid g3 xgrid">' + B.map(function (b, k) {
-        return '<div class="xcard" data-x="' + k + '"><button type="button" class="xh il" data-xo="' + k + '"><span class="xi">' + cic(b.ic, 30) + "</span><b>" + b.n + "</b>" + listenState("Explorar") + '<span class="tick">' + svg("check", 15) + '</span></button><div class="xb">' +
+        return '<div class="xcard" data-x="' + k + '"' + G(0, "revisa estas situaciones") + '><button type="button" class="xh il" data-xo="' + k + '"><b>' + b.n + "</b>" + listenState("Explorar") + '<span class="tick">' + svg("check", 15) + '</span></button><div class="xb">' +
           foto(b.img, b.n) + "<ul>" + b.li.map(function (t, j) { return "<li" + GI(b.a.k, b.cues[j]) + ">" + t + "</li>"; }).join("") + "</ul></div></div>";
-      }).join("") + "</div>" + counter(3) +
+      }).join("") + "</div>" + counter(3, "", G(0, "revisa estas situaciones")) +
         '<div class="askbox" data-close hidden><div class="ask"' + GI(C.k, "pregúntate") + "><b>Pregúntate:</b> ¿Existe un interés o vínculo personal que pueda influir, o parecer influir, en mi decisión?</div>" +
         '<p class="asknote"' + GI(C.k, "reconocerlo a tiempo") + ">Reconocer a tiempo un posible conflicto nos ayuda a cumplir el Código y a tomar decisiones con imparcialidad.</p></div>";
     },
@@ -203,11 +212,11 @@ SLIDES.push(
          { k: "12-3-abstente", t: "Abstente de participar en decisiones en las que tengas un interés personal o puedas obtener un beneficio indebido. Haber comunicado la situación no significa que estés autorizado a seguir interviniendo. Solicita orientación para que se determine cómo gestionar el conflicto y quién debe asumir la decisión." },
          { k: "12-4-cierre", t: "No necesitas esperar a que ocurra un perjuicio para comunicar un posible conflicto. Si tienes dudas, solicita orientación antes de actuar." }],
   render: function (s) {
-    var c = [["ban", "Evita", "Evita situaciones en las que tus intereses personales comprometan tu imparcialidad.<br><br>No utilices tu cargo para obtener beneficios personales o favorecer indebidamente a otras personas."],
-      ["megaphone", "Comunica", "Comunica la situación a tu Jefe Inmediato, Gestión Humana o Gerencia General, según corresponda.<br><br>Si tienes dudas, solicita orientación."],
-      ["hand", "Abstente", "Abstente de intervenir en decisiones en las que tengas un interés personal o puedas obtener un beneficio indebido."]];
+    var c = [["ban", "Evita", "Evita situaciones en las que tus intereses personales comprometan tu imparcialidad.<br><br>No utilices tu cargo para obtener beneficios personales o favorecer indebidamente a otras personas.", "evitar los conflictos"],
+      ["megaphone", "Comunica", "Comunica la situación a tu Jefe Inmediato, Gestión Humana o Gerencia General, según corresponda.<br><br>Si tienes dudas, solicita orientación.", "comunicarlos oportunamente"],
+      ["hand", "Abstente", "Abstente de intervenir en decisiones en las que tengas un interés personal o puedas obtener un beneficio indebido.", "abstenerse de intervenir"]];
     return head(s, "Si identificas un posible conflicto de intereses, actúa oportunamente.") + '<div class="grid g3">' + c.map(function (x, k) {
-      return '<div class="actcard"><div class="ah">' + cic(x[0], 34) + "<b>" + x[1] + '</b></div><p' + G(k + 1) + ">" + x[2] + "</p></div>";
+      return '<div class="actcard"' + G(0, x[3]) + '><div class="ah">' + cic(x[0], 34) + "<b>" + x[1] + '</b></div><p' + G(k + 1) + ">" + x[2] + "</p></div>";
     }).join("") + "</div>";
   }
 },
@@ -278,7 +287,7 @@ SLIDES.push(
     hint: "Resuelve los dos casos",
     render: function (s) {
       return '<h2 class="t">' + s.title + '</h2><div class="tbar"></div><div class="casegrid c14"><div class="sitbox"><div class="sithead">' + svg("eye", 17) + ' En la práctica</div><figure class="cimg"><img data-cimg alt=""></figure><div class="sittext" data-csit></div></div>' +
-        '<div><div class="qn">' + svg("help", 22) + ' <span data-cq></span></div><div class="opts" data-copts></div>' +
+        '<div' + G(0, "qué harías") + '><div class="qn">' + svg("help", 22) + ' <span data-cq></span></div><div class="opts" data-copts></div>' +
         '<div class="cfb" data-cfb hidden><b data-cfbt></b><p data-cfbp></p></div><div class="submitrow" data-cact></div>' +
         '<div class="note info big" data-cend hidden><span class="ni">' + svg("shieldCheck", 19) + "</span><span>Evita utilizar tu cargo y los recursos de la Organización en beneficio propio.</span></div></div></div>";
     },
@@ -292,14 +301,14 @@ SLIDES.push(
    los audios 1-3 + fotografía y «Llévalo a tus decisiones» con el audio 4. */
 { id: "15", menu: "codigo", title: "Confidencialidad y protección de información", prev: "09",
   narr: [{ k: "15-0-intro", t: "Por nuestro trabajo accedemos a información que debemos proteger. Aquí encontrarás algunos tipos de información confidencial y las obligaciones que debemos cumplir al utilizarla." },
-         { k: "15-1-funciones", t: "Úsala solo para tus funciones. Tener acceso a información no significa que puedas utilizarla para cualquier propósito. Úsala únicamente para las funciones que te han asignado." },
+         { k: "15-1-funciones", wait: 15, t: "Úsala solo para tus funciones. Tener acceso a información no significa que puedas utilizarla para cualquier propósito. Úsala únicamente para las funciones que te han asignado." },
          { k: "15-2-autorizacion", t: "No la compartas sin autorización previa. El Código prohíbe divulgar, reproducir, utilizar o entregar información confidencial sin autorización previa de la Organización. Antes de compartirla, verifica qué puedes entregar y a quién." },
          { k: "15-3-continua", t: "La confidencialidad continúa después de tu salida. Aunque termine tu relación laboral o contractual con la Organización, debes seguir protegiendo la información confidencial a la que tuviste acceso." },
          { k: "15-4-decisiones", t: "Antes de compartir información, verifica que la persona esté autorizada para recibirla y que tú tengas autorización para compartirla. Si tienes dudas, consulta antes de hacerlo." }],
   render: function (s) {
     var inf = [["barchart", "Información financiera y contable"], ["briefcase", "Información comercial y estratégica"], ["idcard", "Datos personales"], ["users", "Información de clientes, proveedores y otros terceros"], ["file", "Contratos y documentación interna"], ["key", "Claves y accesos a sistemas"], ["locked", "Cualquier otra información no pública"]];
     var ob = [["briefcase", "Úsala solo para tus funciones", "Utiliza la información únicamente para el trabajo asignado."], ["ban", "No la compartas sin autorización previa", "No la divulgues, copies, utilices ni entregues sin autorización de la Organización."], ["refresh", "La confidencialidad continúa después de tu salida", "La obligación se mantiene incluso después de finalizar la relación laboral o contractual."]];
-    return head(s) + '<div class="split c15"><div><div class="lbl">' + svg("lock", 16) + '¿Qué información debemos proteger?</div><div class="grid g2 infolist">' +
+    return head(s) + '<div class="split c15"><div' + G(0, "aquí encontrarás") + '><div class="lbl">' + svg("lock", 16) + '¿Qué información debemos proteger?</div><div class="grid g2 infolist">' +
       inf.map(function (x) { return '<div class="inf">' + cic(x[0], 24) + "<span>" + x[1] + "</span></div>"; }).join("") + "</div></div>" +
       '<div class="grid">' + ob.map(function (x, k) { return blk(x[0], x[2], { title: x[1], g: k + 1, cls: "compact" }); }).join("") + "</div></div>" +
       '<div class="strip"' + G(4) + ">" + foto("conf-decisiones.jpg", "Colaborador revisando antes de compartir información") + '<div><b class="stt">Llévalo a tus decisiones</b><p>Antes de compartir información, verifica que la persona esté autorizada para recibirla y que tú tengas autorización para compartirla. Si tienes dudas, consulta antes de hacerlo.</p></div></div>';
@@ -323,7 +332,8 @@ realityCase({ id: "18", menu: "codigo", title: "Confidencialidad y protección d
   narr: [{ k: "16-0-intro", t: "Los bienes, como las unidades de transporte, los equipos y las herramientas, y los recursos, como los sistemas informáticos y los accesos, se usan exclusivamente para fines de la Organización." },
          { k: "16-1-trabajo", t: "Destina los equipos y recursos a las actividades de la Organización. Evita utilizarlos para fines personales no autorizados." },
          { k: "16-2-cuida", t: "No dañes, alteres ni hagas un uso indebido de los bienes. Usa los sistemas conforme a la ley y las políticas internas." },
-         { k: "16-3-autorizaciones", t: "Actúa dentro de las facultades, autorizaciones y accesos otorgados. Tener acceso a un sistema no significa que estés autorizado para cualquier uso." }],
+         { k: "16-3-autorizaciones", t: "Actúa dentro de las facultades, autorizaciones y accesos otorgados. Tener acceso a un sistema no significa que estés autorizado para cualquier uso." },
+         { k: "16-4-invitacion", t: "Lee la situación y piensa cómo actuarías. Luego, selecciona «Haz lo correcto» para conocer la orientación." }],
   hint: "Pulsa «Haz lo correcto» para consultar la orientación",
   render: function (s) {
     var b = [["laptop", "Úsalos para el trabajo", ["Destina equipos y recursos a las actividades de la Organización.", "Evita usos personales no autorizados."]],
@@ -331,7 +341,7 @@ realityCase({ id: "18", menu: "codigo", title: "Confidencialidad y protección d
       ["key", "Respeta tus autorizaciones", ["Actúa dentro de las facultades, autorizaciones y accesos otorgados.", "Tener acceso no autoriza cualquier uso."]]];
     return head(s) + defpanel("box", "<b>Bienes</b> (unidades de transporte, equipos, herramientas) y <b>recursos</b> (sistemas informáticos y accesos) se usan exclusivamente para fines de la Organización.", { g: 0 }) +
       '<div class="grid g3">' + b.map(function (x, k) { return '<div class="rcard"' + G(k + 1) + '><div class="rh">' + cic(x[0], 30) + "<b>" + x[1] + "</b></div><ul>" + x[2].map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>"; }).join("") + "</div>" +
-      '<div class="postn">' + practice({ img: "bienes-accesos.jpg", alt: "Colaborador frente a una pantalla de acceso", tag: "¿Qué harías?", cls: "wide", text: "Necesitas completar una tarea, pero tu usuario no tiene el acceso requerido. Un compañero te ofrece ingresar con su cuenta.",
+      "<div" + G(4) + ">" + practice({ img: "bienes-accesos.jpg", alt: "Colaborador frente a una pantalla de acceso", tag: "¿Qué harías?", cls: "wide", text: "Necesitas completar una tarea, pero tu usuario no tiene el acceso requerido. Un compañero te ofrece ingresar con su cuenta.",
         extra: doRight("Utiliza tu propia cuenta y solicita el acceso correspondiente por los canales internos. Que otra persona te facilite su cuenta no amplía tus autorizaciones.") }) + "</div>";
   },
   wire: function (sc) { $("[data-do]", sc).addEventListener("click", function () { st("16").or = true; showDoRight(sc); tryComplete(idx); }); },
@@ -343,16 +353,17 @@ realityCase({ id: "18", menu: "codigo", title: "Confidencialidad y protección d
    Audio original con las cuatro prohibiciones; luego «En la práctica»
    (lectura) y «Haz lo correcto» con orientación y recordatorio (sin audio). */
 { id: "17", menu: "codigo", title: "Integridad financiera y contable", prev: "09", next: "09", nextLabel: "Volver a los temas",
-  narr: [{ k: "17-integridad-financiera", t: "Todo registro, reporte o documento financiero y contable debe reflejar de forma veraz, exacta y transparente lo que realmente ocurrió. Por eso, está prohibido: alterar información financiera o contable; registrar operaciones inexistentes o inexactas; ocultar información relevante; y usar documentación falsa, adulterada o fraudulenta." }],
+  narr: [{ k: "17-integridad-financiera", t: "Todo registro, reporte o documento financiero y contable debe reflejar de forma veraz, exacta y transparente lo que realmente ocurrió. Por eso, está prohibido: alterar información financiera o contable; registrar operaciones inexistentes o inexactas; ocultar información relevante; y usar documentación falsa, adulterada o fraudulenta." },
+         { k: "17-2-invitacion", t: "Lee la situación y piensa cómo actuarías. Luego, selecciona «Haz lo correcto» para conocer la orientación." }],
   hint: "Pulsa «Haz lo correcto» para consultar la orientación",
   render: function (s) {
     var p = [["docEdit", "Alterar información financiera o contable.", "alterar información"], ["receipt", "Registrar operaciones inexistentes o inexactas.", "registrar operaciones"], ["eye", "Ocultar información relevante.", "ocultar información"], ["file", "Usar documentación falsa, adulterada o fraudulenta.", "y usar documentación"]];
     return head(s) + defpanel("ledger", "Toda operación, registro, reporte o documento financiero y contable debe reflejar de forma <b>veraz, exacta y transparente</b> lo que realmente ocurrió.", { g: 0, cue: "todo registro" }) +
       '<div' + G(0, "por eso, está prohibido") + ">" + lbl("Está prohibido:", "no", "ban") + "</div>" +
       '<div class="grid g4">' + p.map(function (x) { return blk(x[0], x[1], { g: 0, cue: x[2], cls: "no stack" }); }).join("") + "</div>" +
-      '<div class="postn">' + practice({ img: "fin-gasto.jpg", alt: "Registro de un gasto con su comprobante", cls: "wide", text: "Al registrar un gasto, el comprobante muestra un importe distinto al que te indican. Te piden ingresarlo así para cerrar el reporte. ¿Cómo actúas?",
+      "<div" + G(1) + ">" + practice({ img: "fin-gasto.jpg", alt: "Registro de un gasto con su comprobante", cls: "wide", text: "Al registrar un gasto, el comprobante muestra un importe distinto al que te indican. Te piden ingresarlo así para cerrar el reporte. ¿Cómo actúas?",
         extra: doRight("Aclara la diferencia antes de registrar. No ingreses un importe que sabes que es inexacto ni modifiques el comprobante para que coincida. Solicita orientación por el canal interno correspondiente.",
-          '<p class="remind">' + svg("lock", 15) + " Recuerda: la información financiera y contable de la Organización es confidencial.</p>") }) + "</div>";
+          '<p class="remind">' + svg("lock", 15) + " Recuerda: la información financiera y contable de la Organización es confidencial.</p>", true) }) + "</div>";
   },
   wire: function (sc) { $("[data-do]", sc).addEventListener("click", function () { st("17").or = true; showDoRight(sc); tryComplete(idx); }); },
   enter: function (sc) { $("[data-dobox]", sc).hidden = !st("17").or; },
@@ -367,9 +378,9 @@ blockSlide({ id: "B1", n: 1, menu: "codigo", next: "09", nextLabel: "Volver a lo
    resaltadas mientras se narran. Con los tres revisados: franja azul + audio. */
 (function () {
   var T = [
-    { n: "Desarrollo de las actividades", ic: "alert", li: [["Perturbar el normal desarrollo de las actividades de la Organización.", "perturbar"], ["Contravenir los principios, fines o disposiciones de los reglamentos internos.", "contravenir"], ["Realizar actividades ajenas a tus funciones que afecten las operaciones.", "realizar actividades"]] },
-    { n: "Información e ingreso a las instalaciones", ic: "office", li: [["Acceder o utilizar indebidamente información de la Organización, incluyendo información financiera y contable, comercial y estratégica, datos personales y documentación interna.", "acceder o utilizar"], ["Permitir el ingreso de personas ajenas a las instalaciones, con fines personales y sin autorización.", "permitir el ingreso"]] },
-    { n: "Documentos e identidad", ic: "idcard", li: [["Usar documentos falsos, fraudulentos o adulterados para acreditar un hecho u obtener un beneficio.", "usar documentos"], ["Suplantar la identidad de otra persona o permitir que lo hagan.", "suplantar"]] }];
+    { n: "Desarrollo de las actividades", cue: "desarrollo de las actividades", ic: "alert", li: [["Perturbar el normal desarrollo de las actividades de la Organización.", "perturbar"], ["Contravenir los principios, fines o disposiciones de los reglamentos internos.", "contravenir"], ["Realizar actividades ajenas a tus funciones que afecten las operaciones.", "realizar actividades"]] },
+    { n: "Información e ingreso a las instalaciones", cue: "información e ingreso", ic: "office", li: [["Acceder o utilizar indebidamente información de la Organización, incluyendo información financiera y contable, comercial y estratégica, datos personales y documentación interna.", "acceder o utilizar"], ["Permitir el ingreso de personas ajenas a las instalaciones, con fines personales y sin autorización.", "permitir el ingreso"]] },
+    { n: "Documentos e identidad", cue: "y documentos e identidad", ic: "idcard", li: [["Usar documentos falsos, fraudulentos o adulterados para acreditar un hecho u obtener un beneficio.", "usar documentos"], ["Suplantar la identidad de otra persona o permitir que lo hagan.", "suplantar"]] }];
   T.forEach(function (t, k) { t.a = IA("19-" + (k + 1) + ["-actividades", "-informacion", "-documentos"][k], t.li.map(function (x) { return x[0]; }).join(" ")); });
   var F = IA("19-4-recordatorio", "Actúa siempre con honestidad, transparencia y buena fe.");
   function S() { var o = st("19"); o.d = o.d || []; return o; }
@@ -394,9 +405,9 @@ blockSlide({ id: "B1", n: 1, menu: "codigo", next: "09", nextLabel: "Volver a lo
     hint: "Revisa los tres temas y escucha el recordatorio",
     render: function (s) {
       return head(s, "Selecciona cada tema para conocer las conductas no permitidas.") + '<div class="split c19"><div class="acc">' + T.map(function (t, k) {
-        return '<div class="accit" data-t="' + k + '"><button type="button" class="acch il" data-to="' + k + '"><span class="xi">' + cic(t.ic, 28) + "</span><b>" + t.n + "</b>" + listenState("Explorar") + '<span class="tick">' + svg("check", 15) + "</span>" + svg("chevR", 18) + '</button><div class="accb"><ul>' +
+        return '<div class="accit" data-t="' + k + '"' + G(0, t.cue) + '><button type="button" class="acch il" data-to="' + k + '"><b>' + t.n + "</b>" + listenState("Explorar") + '<span class="tick">' + svg("check", 15) + "</span>" + svg("chevR", 18) + '</button><div class="accb"><ul>' +
           t.li.map(function (x) { return "<li" + GI(t.a.k, x[1]) + ">" + x[0] + "</li>"; }).join("") + '</ul><button type="button" class="btn ghost sm" data-rep="' + k + '">' + svg("volHi", 14) + " Escuchar de nuevo</button></div></div>";
-      }).join("") + counter(3, "temas revisados") + "</div>" + foto("deshonestidad.jpg", "Colaboradores revisando documentos") + "</div>" +
+      }).join("") + counter(3, "temas revisados", G(0, "selecciona cada tema")) + "</div>" + foto("deshonestidad.jpg", "Colaboradores revisando documentos") + "</div>" +
         '<div class="note info big blue" data-final hidden><span class="ni">' + svg("shieldCheck", 19) + '</span><span' + GI(F.k) + ">Actúa siempre con honestidad, transparencia y buena fe.</span></div>";
     },
     wire: function (sc) {
@@ -450,8 +461,8 @@ blockSlide({ id: "B1", n: 1, menu: "codigo", next: "09", nextLabel: "Volver a lo
     hint: "Explora los cuatro pilares",
     render: function (s) {
       return head(s, "Promovemos un ambiente de trabajo respetuoso, seguro y adecuado. Selecciona cada pilar.") + '<div class="grid g4">' + PL.map(function (p, k) {
-        return '<button type="button" class="flip pillar il" data-pl="' + k + '"><span class="tick">' + svg("check", 15) + '</span><div class="fh"><span class="fic cc">' + cic(p.ic, 30) + "</span><h3>" + p.n + "</h3>" + listenState("Explorar") + '</div><div class="fb2">' + foto(p.img, p.n) + "<p>" + p.tx + "</p></div></button>";
-      }).join("") + "</div>" + counter(4);
+        return '<button type="button" class="flip pillar il" data-pl="' + k + '"' + G(0, "selecciona cada pilar") + '><span class="tick">' + svg("check", 15) + '</span><div class="fh"><h3>' + p.n + "</h3>" + listenState("Explorar") + '</div><div class="fb2">' + foto(p.img, p.n) + "<p>" + p.tx + "</p></div></button>";
+      }).join("") + "</div>" + counter(4, "", G(0, "selecciona cada pilar"));
     },
     wire: function (sc) {
       $$("[data-pl]", sc).forEach(function (c) {
@@ -488,7 +499,7 @@ blockSlide({ id: "B2", n: 2, menu: "codigo", next: "09", nextLabel: "Volver a lo
    Contenido original + «Ten cuidado con» (recuadro sin audio, con «Cerrar»).
    «Continuar al caso» → #25 al terminar el audio y abrir el recuadro. */
 { id: "24", menu: "codigo", title: "Comunicaciones responsables", prev: "09", next: "25", nextLabel: "Continuar al caso",
-  narr: [{ k: "24-comunicaciones", t: "Nuestras comunicaciones internas y externas deben ser veraces, profesionales y coherentes con nuestros valores. Cuando informes sobre la Organización, hazlo con responsabilidad y dentro de tus funciones, también en redes sociales y medios digitales. Sin autorización expresa, nadie puede hablar en nombre de la Organización ni presentar opiniones personales como si fueran oficiales. Las comunicaciones institucionales las realizan únicamente las personas y los canales autorizados." }],
+  narr: [{ k: "24-comunicaciones", t: "Nuestras comunicaciones internas y externas deben ser veraces, profesionales y coherentes con nuestros valores. Cuando informes sobre la Organización, hazlo con responsabilidad y dentro de tus funciones, también en redes sociales y medios digitales. Sin autorización expresa, nadie puede hablar en nombre de la Organización, asumir compromisos ni presentar opiniones personales como si fueran oficiales. Las comunicaciones institucionales las realizan únicamente las personas y los canales autorizados. Selecciona «Ten cuidado con» y lee las situaciones que debes evitar." }],
   hint: "Abre «Ten cuidado con» para continuar",
   render: function (s) {
     return head(s) + '<div class="split"><div><div class="grid g2">' +
@@ -496,7 +507,7 @@ blockSlide({ id: "B2", n: 2, menu: "codigo", next: "09", nextLabel: "Volver a lo
       blk("phone", "Al informar sobre la Organización, sé veraz y actúa dentro de tus funciones, incluso en redes sociales y medios digitales.", { title: "Con responsabilidad, también en redes.", g: 0, cue: "cuando informes" }) +
       blk("ban", "Nadie puede declarar, asumir compromisos ni presentar opiniones personales como posiciones oficiales de la Organización.", { title: "Sin autorización, no hables en su nombre.", g: 0, cue: "sin autorización expresa", cls: "no" }) +
       blk("megaphone", "Las comunicaciones institucionales las realizan únicamente las personas y los canales autorizados.", { title: "Solo canales autorizados.", g: 0, cue: "las comunicaciones institucionales" }) +
-      '</div><button type="button" class="btn warnbtn il postn" data-care>' + svg("alert", 16) + " Ten cuidado con</button></div>" +
+      '</div><button type="button" class="btn warnbtn il" data-care' + G(0, "selecciona «ten cuidado") + '>' + svg("alert", 16) + " Ten cuidado con</button></div>" +
       '<figure class="media"><img src="assets/img/fotos/com-redes.jpg" alt="Persona atendiendo una llamada"></figure></div>' +
       popbox("Ten cuidado con", '<ul class="carelist"><li>Responder desde tu cuenta personal a comentarios sobre la empresa como si fueras su portavoz, sin autorización.</li><li>Publicar documentos, capturas o información no pública para explicar o defender una situación, sin autorización.</li><li>Reenviar información no verificada sobre la Organización, sus actividades o terceros vinculados.</li></ul>', "warn");
   },
