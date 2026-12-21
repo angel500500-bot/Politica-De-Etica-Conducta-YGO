@@ -16,6 +16,7 @@ var knownDur = {};         // duraciones reales conocidas (s) por clave
 
 var AU = new Audio(); AU.preload = "auto";
 var _primer = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=");
+var MP3_OK = false; // se cargó al menos un MP3 en esta sesión
 var _primed = false, AC = null, GAIN = null, bufCache = {}, missing = {}, curSrc = null, startedAt = 0;
 
 function ensureAC() {
@@ -75,25 +76,57 @@ function refreshTrack() {
   P.track.base = base; P.track.total = total;
 }
 
-var _lastWord = -1;
+var _lastWord = -1, BAR_G = 0;
 /**
  * Dibuja el avance. r = avance (0-1) del audio actual.
  * La barra muestra el avance de toda la pista de la pantalla.
  */
+/* ---------- Barra de reproducción fluida ----------
+   La posición calculada (objetivo) puede cambiar de golpe cuando se conoce la
+   duración real de un audio o al pasar al siguiente audio de la pantalla. La
+   barra que se ve no salta: avanza a ritmo normal y se acerca suavemente al
+   objetivo; nunca retrocede sola (si el objetivo queda atrás, avanza más lento
+   hasta que la reproducción la alcanza). Solo se mueve de inmediato cuando la
+   persona adelanta/retrocede o cambia de pantalla o de audio. */
+var BAR = { g: 0, tg: 0, tot: 0, ttot: 0, cur: 0, snap: true, raf: 0, t: 0, st: 0 };
+function barDraw() {
+  seekFill.style.transform = "scaleX(" + BAR.g.toFixed(4) + ")";
+  knob.style.left = (BAR.g * 100).toFixed(3) + "%";
+  tCur.textContent = fmt(BAR.cur); tTot.textContent = fmt(BAR.tot);
+}
+function barSet(g, total) {
+  BAR.tg = Math.max(0, Math.min(1, g)); BAR.ttot = Math.max(0.01, total);
+  if (BAR.snap) { BAR.g = BAR.tg; BAR.tot = BAR.ttot; BAR.cur = BAR.g * BAR.tot; cancelAnimationFrame(BAR.raf); BAR.raf = 0; barDraw(); return; }
+  if (!BAR.raf) { BAR.t = performance.now(); BAR.raf = requestAnimationFrame(barTick); }
+}
+function barTick(now) {
+  var dt = Math.min(0.1, Math.max(0, (now - BAR.t) / 1000)); BAR.t = now;
+  var nat = dt / Math.max(1, BAR.tot), d = BAR.tg - BAR.g;
+  if (Math.abs(BAR.ttot - BAR.tot) > 0.01) BAR.tot += (BAR.ttot - BAR.tot) * (1 - Math.exp(-dt * 2.5)); else BAR.tot = BAR.ttot;
+  if (d > 0) BAR.g += Math.min(d, Math.max(nat * (P.playing ? 1 : 0), d * (1 - Math.exp(-dt * 3))));
+  else if (d < -0.0005 && P.playing) BAR.g += nat * 0.35;           // objetivo atrás: avanzar más lento, sin retroceder
+  var c = BAR.g * BAR.tot; if (c > BAR.cur || !P.playing && !P.chain && d <= 0) BAR.cur = Math.max(BAR.cur, c);
+  if (BAR.tg >= 1 && Math.abs(d) < 0.002) { BAR.g = 1; BAR.cur = BAR.tot; }
+  barDraw();
+  var moving = Math.abs(BAR.tg - BAR.g) > 0.0005 || Math.abs(BAR.ttot - BAR.tot) > 0.01 || P.playing;
+  BAR.raf = moving ? requestAnimationFrame(barTick) : 0;
+}
+/** La próxima actualización de la barra se aplica de inmediato (adelantar, retroceder, nuevo audio). */
+function barSnap() { BAR.snap = true; clearTimeout(BAR.st); BAR.st = setTimeout(function () { BAR.snap = false; }, 0); }
 function renderProgress(r) {
   r = Math.max(0, Math.min(1, r));
   var cur = r * P.est, base = P.track ? P.track.base : 0, total = P.track ? P.track.total : P.est;
   var g = Math.min(1, (base + cur) / Math.max(0.01, total));
-  if (P.playing && g < P.dispG && P.dispG - g < 0.03) g = P.dispG; // sin retrocesos visuales
-  P.dispG = g;
-  seekFill.style.transform = "scaleX(" + g.toFixed(4) + ")";
-  knob.style.left = (g * 100).toFixed(3) + "%";
-  tCur.textContent = fmt(base + cur); tTot.textContent = fmt(total);
+  P.dispG = g; BAR_G = g;
+  barSet(g, total);
   var mp3 = P.mode === "webaudio" || P.mode === "audio";
   if (P.tail && mp3) { var tv = r * P.est, vEnd = Math.max(0.1, P.est - P.tail); P.tailT = tv >= vEnd ? tv - vEnd : -1; }
-  if (P.tail && mp3 && !P.lead) { P.syncPos = P.tailT >= 0 ? P.len : (r * P.est) / Math.max(0.1, P.est - P.tail) * P.len; }
+  if (P.tmap && P.mode === "webaudio") P.syncPos = mapTime(P.tmap, r * P.est);
+  else if (P.tail && mp3 && !P.lead) { P.syncPos = P.tailT >= 0 ? P.len : (r * P.est) / Math.max(0.1, P.est - P.tail) * P.len; }
   else if (P.lead && mp3) { var tl = r * P.est; P.syncPos = tl < P.lead ? -10 : (tl - P.lead) / Math.max(0.1, P.est - P.lead) * P.len; }
   else if (P.mode !== "tts" || P.leadWait) P.syncPos = P.leadWait ? -10 : r * P.len;
+  /* Subtítulos ocultos mientras el audio aún no habla (pausa de lectura o silencio inicial). */
+  transcript.classList.toggle("pend", !!(P.capHold || P.leadWait || (mp3 && P.syncPos === -10)));
   if (P.onTick) P.onTick(r, P.syncPos, cur);
   if (P.onTail && P.tailT >= 0) P.onTail(P.tailT);
   if (!P.ccOn) return;
@@ -113,7 +146,7 @@ function updateSeekLock() { var locked = RESTRICT && !isHeard(); seek.classList.
 function prepare(key, text, onEnd) {
   stopPlayback(true); TOK++; var my = TOK;
   P.key = key || ""; P.text = text || ""; P.onEnd = onEnd || null; P.onTick = null; P.mode = ""; P.decided = false; P.ended = false;
-  P.lead = 0; P.leadWait = false; P.tail = 0; P.tailT = -1; P.inTail = false; P.onTail = null; P.pendingPlay = false; P.len = P.text.length; P.offset = 0; P.buffer = null; P.startAt = 0; P.syncPos = 0; P.dispG = 0; P.track = null; _lastWord = -1;
+  P.lead = 0; P.leadWait = false; P.capHold = false; P.tmap = null; P.tail = 0; P.tailT = -1; P.inTail = false; P.onTail = null; P.pendingPlay = false; P.len = P.text.length; P.offset = 0; P.buffer = null; P.startAt = 0; P.syncPos = 0; P.dispG = P.chain ? BAR_G : 0; P.track = null; _lastWord = -1; if (!P.chain) barSnap();
   P.est = durOf(P.key, P.text);
   buildTranscript(); renderProgress(0); setPlayIcon(false); updateSeekLock(); playBtn.disabled = !P.text; setSrc("");
   if (!P.key || missing[P.key]) { P.decided = true; P.mode = "tts"; setSrc("tts"); return; }
@@ -124,27 +157,133 @@ function prepare(key, text, onEnd) {
       if (my !== TOK) return; var ac = ensureAC(); if (!ac) { prepareHTML(my); return; }
       var fired = false;
       var okf = function (buf) { if (fired || my !== TOK) return; fired = true; bufCache[P.key] = buf; useBuffer(buf); if (P.pendingPlay) { P.pendingPlay = false; beginPlayback(); } };
-      var erf = function () { if (fired) return; fired = true; if (my === TOK) prepareHTML(my); };
+      var erf = function () { if (fired) return; fired = true; if (my === TOK) prepareHTML(my, true); };
       try { var pr = ac.decodeAudioData(ab, okf, erf); if (pr && pr.then) pr.then(okf).catch(erf); } catch (e) { erf(); }
-    }, function () { if (my !== TOK) return; prepareHTML(my); });
+    }, function (st) { if (my !== TOK) return; if (isNotFound(st)) useTTS(true); else prepareHTML(my); });
     return;
   }
   prepareHTML(my);
 }
-function useBuffer(buf) { P.buffer = buf; P.mode = "webaudio"; P.est = buf.duration; knownDur[P.key] = buf.duration; P.decided = true; refreshTrack(); renderProgress(0); setSrc("mp3"); }
-function loadArrayBuffer(url, ok, fail) {
+/* ---------- Alineación con las pausas reales de la grabación ----------
+   Con el MP3 decodificado se detectan los silencios entre frases y cada inicio
+   de oración del guion se ancla a la pausa más cercana a su posición esperada.
+   Así los textos aparecen cuando la voz realmente dice esa frase, aunque la
+   persona hable más lento, haga pausas largas o la grabación tenga silencio
+   al inicio o al final. */
+var TMAPS = {};
+function buildTimeMap(buf, text) {
+  try {
+    var ch = buf.getChannelData(0), sr = buf.sampleRate, fr = Math.round(sr * 0.02), n = Math.floor(ch.length / fr);
+    if (n < 10 || !text) return null;
+    var rms = new Float32Array(n), peak = 0;
+    for (var i = 0; i < n; i++) { var s = 0, o = i * fr; for (var j = 0; j < fr; j += 2) { var v = ch[o + j]; s += v * v; } rms[i] = Math.sqrt(s / (fr / 2)); if (rms[i] > peak) peak = rms[i]; }
+    if (peak < 0.003) return null;
+    var thr = Math.max(peak * 0.07, 0.0035), first = -1, last = -1;
+    for (i = 0; i < n; i++) if (rms[i] > thr) { if (first < 0) first = i; last = i; }
+    if (first < 0) return null;
+    var gaps = [], run = 0;
+    for (i = first; i <= last; i++) {
+      if (rms[i] <= thr) run++;
+      else { if (run * 0.02 >= 0.24) gaps.push({ s: (i - run) * 0.02, e: i * 0.02 }); run = 0; }
+    }
+    var vs = first * 0.02, ve = (last + 1) * 0.02, len = text.length, bounds = [], m, re = /[.!?;:…»](?=\s+\S)/g;
+    while ((m = re.exec(text))) { var c = m.index + 1; while (c < len && /\s/.test(text[c])) c++; if (c > 0 && c < len) bounds.push(c); }
+    /* Alineación global (programación dinámica): cada inicio de oración se asigna
+       a una pausa, en orden, buscando un ritmo de lectura parejo entre anclas y
+       prefiriendo pausas largas (fin de oración) a las breves (comas). */
+    var R = len / Math.max(0.5, ve - vs), B = bounds.length, G = gaps.length, INF = 1e9;
+    function seg(c1, t1, c2, t2) { if (t2 <= t1 + 0.05) return INF; var q = Math.log(((c2 - c1) / (t2 - t1)) / R); return q * q * 2; }
+    var nodes = [{ c: 0, t: vs, b: -1, g: -1, cost: 0, prev: null }], best = null;
+    var dp = [];
+    for (var b = 0; b < B; b++) {
+      dp[b] = [];
+      for (var g = 0; g < G; g++) {
+        var t = gaps[g].e, sh = 0.6 / Math.max(0.24, gaps[g].e - gaps[g].s), bc = INF, bp = null;
+        var c0 = seg(0, vs, bounds[b], t) + 3 * b; if (c0 < bc) { bc = c0; bp = null; }
+        for (var b2 = 0; b2 < b; b2++) for (var g2 = 0; g2 < g; g2++) {
+          var q = dp[b2][g2]; if (!q || q.cost >= INF) continue;
+          var cc = q.cost + seg(bounds[b2], gaps[g2].e, bounds[b], t) + 3 * (b - b2 - 1);
+          if (cc < bc) { bc = cc; bp = q; }
+        }
+        dp[b][g] = { cost: bc + sh, prev: bp, b: b, g: g };
+      }
+    }
+    var fin = { cost: seg(0, vs, len, ve) + 3 * B, prev: null };
+    for (b = 0; b < B; b++) for (g = 0; g < G; g++) { var q2 = dp[b][g]; if (!q2) continue; var cf = q2.cost + seg(bounds[b], gaps[g].e, len, ve) + 3 * (B - b - 1); if (cf < fin.cost) fin = { cost: cf, prev: q2 }; }
+    var chain = []; for (var x = fin.prev; x; x = x.prev) chain.unshift({ t: gaps[x.g].e, c: bounds[x.b] });
+    var A = [{ t: vs, c: 0 }].concat(chain);
+    A.push({ t: ve, c: len });
+    return A;
+  } catch (e) { return null; }
+}
+/** Posición en el guion (caracteres) para un segundo del MP3, según el mapa. */
+function mapTime(A, t) {
+  if (t < A[0].t - 0.04) return -10;
+  for (var k = 1; k < A.length; k++) if (t <= A[k].t) { var a = A[k - 1], b = A[k]; return a.c + (b.c - a.c) * Math.max(0, Math.min(1, (t - a.t) / Math.max(0.01, b.t - a.t))); }
+  return A[A.length - 1].c;
+}
+function useBuffer(buf) { P.buffer = buf; if (!TMAPS[P.key]) TMAPS[P.key] = buildTimeMap(buf, P.text); P.tmap = TMAPS[P.key]; P.mode = "webaudio"; P.est = buf.duration; knownDur[P.key] = buf.duration; P.decided = true; refreshTrack(); renderProgress(0); setSrc("mp3"); }
+/** Precarga en segundo plano los MP3 de la narración de una pantalla para conocer sus
+ *  duraciones reales antes de reproducirlos: así la barra no salta al cambiar de audio. */
+function preloadNarr(i) {
+  var s = SLIDES[i]; if (!s || !s.narr || !(window.AudioContext || window.webkitAudioContext)) return;
+  s.narr.forEach(function (a) {
+    if (bufCache[a.k] || missing[a.k] || preloadNarr.busy[a.k]) return;
+    preloadNarr.busy[a.k] = true;
+    loadArrayBuffer(AUDIO_DIR + encodeURIComponent(a.k) + ".mp3", function (ab) {
+      var ac = ensureAC(); if (!ac) return;
+      var done = function (buf) { if (bufCache[a.k]) return; bufCache[a.k] = buf; knownDur[a.k] = buf.duration;
+        if (P.track && P.track.slide === i && P.key !== a.k) { refreshTrack(); if (!P.playing) renderProgress(P.ended ? 1 : 0); } };
+      try { var pr = ac.decodeAudioData(ab, done, function () {}); if (pr && pr.then) pr.then(done).catch(function () {}); } catch (e) {}
+    }, function (st) { if (isNotFound(st)) missing[a.k] = true; preloadNarr.busy[a.k] = false; });
+  });
+}
+preloadNarr.busy = {};
+/** Descarga un MP3. fail(st): st = código HTTP (404 = no existe) o 0 si fue un error de red.
+ *  Ante un error de red reintenta una vez antes de informar. */
+function loadArrayBuffer(url, ok, fail, retried) {
   try {
     var x = new XMLHttpRequest(); x.open("GET", url, true); x.responseType = "arraybuffer";
-    x.onload = function () { if (x.response && x.response.byteLength > 256 && ((x.status >= 200 && x.status < 300) || x.status === 0)) ok(x.response); else fail(); };
-    x.onerror = function () { fail(); }; x.send();
-  } catch (e) { fail(); }
+    x.onload = function () {
+      if (x.response && x.response.byteLength > 256 && ((x.status >= 200 && x.status < 300) || x.status === 0)) { MP3_OK = true; ok(x.response); }
+      else fail(x.status >= 400 ? x.status : 404); // respuesta vacía o error del servidor: el archivo no está
+    };
+    x.onerror = function () { if (!retried) setTimeout(function () { loadArrayBuffer(url, ok, fail, true); }, 600); else fail(0); };
+    x.send();
+  } catch (e) { fail(0); }
+}
+/** Consulta solo el código HTTP de un archivo (para distinguir «no existe» de «tarda»). */
+function headStatus(url, cb) {
+  try { var x = new XMLHttpRequest(); x.open("HEAD", url, true); x.onload = function () { cb(x.status); }; x.onerror = function () { cb(0); }; x.send(); } catch (e) { cb(0); }
+}
+/** El archivo no existe en el servidor (404/410): solo entonces se usa la voz del sistema. */
+function isNotFound(st) { return st === 404 || st === 410; }
+/** Pasa el audio actual a la voz del sistema. permanent = el MP3 no existe (404). */
+function useTTS(permanent) {
+  if (P.decided) return; if (permanent) missing[P.key] = true;
+  P.decided = true; P.mode = "tts"; setSrc("tts");
+  if (P.pendingPlay) { P.pendingPlay = false; beginPlayback(); }
 }
 /** Alternativa con <audio> si Web Audio no puede decodificar el archivo. */
-function prepareHTML(my) {
+function prepareHTML(my, undecodable) {
   try { AU.pause(); } catch (e) {}
-  var toTTS = function () { if (my !== TOK || P.decided) return; missing[P.key] = true; P.decided = true; P.mode = "tts"; setSrc("tts"); if (P.pendingPlay) { P.pendingPlay = false; beginPlayback(); } };
+  /* Error definitivo del archivo: si nunca se ha podido cargar un MP3, se usa la voz del sistema. */
+  var toTTS = function () {
+    if (my !== TOK || P.decided) return;
+    if (undecodable) { useTTS(true); return; } // el archivo existe pero no es un audio válido
+    headStatus(AUDIO_DIR + encodeURIComponent(P.key) + ".mp3", function (st) { if (my !== TOK || P.decided) return; if (isNotFound(st)) useTTS(true); else retry(); });
+  };
+  /* Si solo tarda (servidor lento, al adelantar o retroceder), se sigue esperando el MP3:
+     nunca se cambia a la voz del sistema por demora. Sin ningún MP3 cargado en la sesión
+     y tras 12 s sin respuesta, se usa la voz del sistema solo para este audio (sin marcarlo como faltante). */
+  var tries = 0, retry = function () {
+    if (my !== TOK || P.decided) return;
+    if (++tries > 4) { useTTS(false); return; } // tras ~30 s sin poder cargar: voz del sistema solo para este audio
+    try { AU.load(); } catch (e) {}
+    setTimeout(slow, 6000);
+  }, slow = function () { if (my !== TOK || P.decided) return; if (!MP3_OK && tries >= 1) { useTTS(false); return; } retry(); };
   var decide = function () {
-    if (my !== TOK || P.decided) return; P.decided = true; P.mode = "audio";
+    if (my !== TOK || P.decided) return; P.decided = true; P.mode = "audio"; MP3_OK = true;
     if (isFinite(AU.duration) && AU.duration > 0) { P.est = AU.duration; knownDur[P.key] = AU.duration; refreshTrack(); }
     renderProgress(0); setSrc("mp3"); if (P.pendingPlay) { P.pendingPlay = false; beginPlayback(); }
   };
@@ -153,7 +292,7 @@ function prepareHTML(my) {
   AU.onerror = toTTS;
   AU.onended = function () { if (my !== TOK) return; onPlaybackEnd(); };
   AU.src = AUDIO_DIR + encodeURIComponent(P.key) + ".mp3"; try { AU.load(); } catch (e) {}
-  setTimeout(toTTS, 3500);
+  setTimeout(slow, 6000);
 }
 
 /** Inicia la reproducción según el modo decidido, respetando P.startAt (0-1). */
@@ -225,7 +364,7 @@ function startTTS(pos) {
   var chunks = ttsChunks(P.text, P.offset), ci = 0;
   function next() {
     if (TOK !== my || gen !== P.gen || !P.playing) return;
-    if (ci >= chunks.length) { knownDur[P.key] = knownDur[P.key] || (performance.now() - P.t0) / 1000 / Math.max(0.05, 1 - P.pos0 / Math.max(1, P.len)); if (P.tail) { startTail(); return; } renderProgress(1); onPlaybackEnd(); return; }
+    if (ci >= chunks.length) { knownDur[P.key] = knownDur[P.key] || (performance.now() - P.t0) / 1000 / Math.max(0.05, 1 - P.pos0 / Math.max(1, P.len)); if (!P.tail) { P.est = knownDur[P.key]; refreshTrack(); } if (P.tail) { startTail(); return; } renderProgress(1); onPlaybackEnd(); return; }
     var c = chunks[ci++], started = false, done = false, wd;
     P.chunk = c; P.chunkStart = performance.now(); P.chunkEst = Math.max(1, (c.t.match(/\S+/g) || []).length / TTS_WPS); P.syncPos = c.s; P.ttsBoundary = false;
     var u = new SpeechSynthesisUtterance(c.t); u.lang = VOICE ? VOICE.lang : "es-ES"; if (VOICE) u.voice = VOICE; u.rate = 1; u.volume = P.vol;
@@ -297,8 +436,7 @@ function startTail() {
     if (TOK !== my || P.gen !== g0 || !P.playing) return;
     var t = (performance.now() - t0) / 1000; P.tailT = t;
     var g = Math.min(1, (P.est + t) / (P.est + P.tail));
-    seekFill.style.transform = "scaleX(" + g.toFixed(4) + ")"; knob.style.left = (g * 100).toFixed(3) + "%";
-    tCur.textContent = fmt(P.est + t); tTot.textContent = fmt(P.est + P.tail);
+    barSet(g, P.est + P.tail);
     if (P.onTail) P.onTail(t);
     if (t >= P.tail) { P.inTail = false; P.est += P.tail; if (P.track && P.track.total) P.track.total += P.tail; renderProgress(1); onPlaybackEnd(); return; }
     P.raf = requestAnimationFrame(loop);
@@ -316,10 +454,11 @@ function onPlaybackEnd() {
 /** Botón reproducir / pausar. */
 function play() {
   audioUnlocked = true; primeAudio();
+  if (P.capHold) { P.capHold = false; transcript.classList.remove("pend"); }
   if (P.playing) { pausePlayback(); return; }
   if (!P.text) return;
   // Si ya terminó la narración de la pantalla, se vuelve a escuchar desde el inicio (con sincronización).
-  if (P.ended && !P.itemAudio && SLIDES[idx] && SLIDES[idx].narr && narrHeard(idx)) { var rs = scenes[idx]; rs.classList.remove("narrdone"); if (SLIDES[idx].replay) SLIDES[idx].replay(rs); startNarr(idx, 0, true); return; }
+  if (P.ended && !P.itemAudio && SLIDES[idx] && SLIDES[idx].narr && narrHeard(idx)) { var rs = scenes[idx]; rs.classList.remove("narrdone"); if (SLIDES[idx].replay) SLIDES[idx].replay(rs); if (SLIDES[idx].replayAudio && SLIDES[idx].replayAudio(rs)) return; startNarr(idx, 0, true); return; }
   if (!P.decided) { P.pendingPlay = true; return; }
   beginPlayback();
 }
@@ -329,6 +468,7 @@ function speak(key, text, onEnd, onTick) { prepare(key, text, onEnd); P.itemAudi
 /* ---------- Barra de progreso: arrastrar para avanzar (tras escuchar completo) ---------- */
 function seekTo(x) {
   if (RESTRICT && !isHeard()) return;
+  barSnap();
   var r0 = seek.getBoundingClientRect(), g = Math.max(0, Math.min(1, (x - r0.left) / r0.width));
   if (P.track) {
     var s = SLIDES[P.track.slide], T = g * P.track.total, acc = 0;
@@ -345,7 +485,8 @@ function seekTo(x) {
   seekLocal(g);
 }
 function seekLocal(r) {
-  P.dispG = 0;
+  P.dispG = 0; barSnap();
+  if (!P.decided) { P.startAt = Math.max(0, Math.min(.999, r)); renderProgress(r); return; }
   if (P.mode === "webaudio") { P.offset = r * (P.buffer ? P.buffer.duration : P.est); if (P.playing) startWeb(P.offset); else renderProgress(r); }
   else if (P.mode === "audio") { try { AU.currentTime = r * (AU.duration || 0); } catch (e) {} renderProgress(r); }
   else { P.offset = wordSnap(r * P.len); P.syncPos = P.offset; if (P.playing) { P.gen++; startTTS(P.offset); } else renderProgress(r); }

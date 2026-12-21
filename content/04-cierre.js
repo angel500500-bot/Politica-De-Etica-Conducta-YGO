@@ -105,8 +105,8 @@ blockSlide({ id: "B3", n: 3, menu: "cierre", reviewId: "27" }),
 { id: "32C", menu: "cierre", title: "Constancia de compromiso",
   hint: "Marca la casilla de compromiso para continuar",
   render: function (s) {
-    return head(s) + '<div class="cmpcard"><div class="cmphead"><span class="cmpi">' + cic("shieldCheck", 30) + '</span><div><b>Código de Ética y Conducta</b><span>Compromiso de cumplimiento</span></div></div>' +
-      '<div class="cmpbody"><p class="cmpintro">Antes de recibir tu certificado, revisa el Código cuando lo necesites y confirma tu compromiso.</p>' +
+    return head(s) + '<div class="cmpcard"><div class="cmphead"><span class="cmpi">' + cic("shieldCheck", 30) + '</span><div><b>Código de Ética y Conducta</b></div></div>' +
+      '<div class="cmpbody"><p class="cmpintro">Antes de recibir tu certificado, revisa el Código si lo necesitas y confirma tu compromiso.</p>' +
       '<a class="reslink cmpdoc" data-doc target="_blank" rel="noopener"><span class="ic cc">' + cic("book", 26) + "</span><span>Consultar documento oficial para lectura<small>Documento oficial</small></span><span class=\"go\">" + svg("arrowR", 18) + "</span></a>" +
       '<label class="cmpcheck"><input type="checkbox" data-cmp><span class="box">' + svg("check", 16) + '</span><span class="txt">Confirmo mi compromiso de cumplir las disposiciones del Código de Ética y Conducta vigente.</span></label>' +
       '<p class="cmpok" data-cmpok>' + svg("shieldCheck", 17) + ' Compromiso registrado. Ya puedes continuar al certificado.</p></div></div>';
@@ -117,6 +117,7 @@ blockSlide({ id: "B3", n: 3, menu: "cierre", reviewId: "27" }),
     c.addEventListener("change", function () {
       if (!c.checked) return;
       st("32C").ok = 1; c.disabled = true; sc.classList.add("cmpdone");
+      logCompromiso(new Date());
       save(); tryComplete(idx); refreshNav();
     });
   },

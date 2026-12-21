@@ -13,7 +13,7 @@ SLIDES.push(
   narr: [{ k: "01-bienvenida", t: "Cada día tomamos decisiones que influyen en nuestra forma de trabajar y relacionarnos. En esta capacitación descubrirás cómo aplicar el Código de Ética y Conducta ante situaciones del trabajo diario de la Organización. Encontrarás ejemplos, casos y preguntas para poner en práctica lo aprendido. Para continuar, selecciona Comenzar." }],
   render: function () {
     return '<div><span class="kicker sq">Capacitación interna</span><h1 class="t sq">Código de Ética<br>y Conducta</h1><div class="tbar sq"></div>' +
-      '<div class="meta sq"><span class="chip">' + svg("clock", 15) + " Duración aproximada: 30 minutos</span></div></div>" +
+      '<div class="meta sq"><span class="chip">' + svg("clock", 15) + " Duración aproximada: 45 minutos</span></div></div>" +
       '<figure class="media"><img src="assets/img/fotos/portada.jpg" alt="Equipo de trabajo de la Organización"></figure>';
   }
 },

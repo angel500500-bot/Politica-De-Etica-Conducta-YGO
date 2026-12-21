@@ -61,6 +61,17 @@ function putInteraction(o) {
   if (o.correct != null) SCORM.set(p + "correct_responses.0.pattern", String(o.correct));
   SCORM.set(p + "student_response", String(o.resp)); SCORM.set(p + "result", o.result);
 }
+/** Registra el compromiso en Chamilo como interacción SCORM (una sola vez):
+ *  COMPROMISO_{AAAAMMDD}_{HHMMSS} · respuesta «t» · resultado correct.
+ *  Si alguien lo marcó con una versión anterior (sin registro), se registra
+ *  al abrir el curso con la fecha de ese momento. Lo lee la vista v_etica_compromiso. */
+function logCompromiso(d) {
+  var o = st("32C"); if (!o.ok || o.lg) return;
+  d = d || new Date();
+  putInteraction({ id: "COMPROMISO_" + stamp(d), type: "true-false", time: hhmmss(d), correct: "t", resp: "t", result: "correct" });
+  o.lg = stamp(d); save(); try { SCORM.commit && SCORM.commit(); } catch (e) {}
+}
+
 function BS(n) { var b = BQ[n] || (BQ[n] = {}); if (!b.a) b.a = []; if (b.ok == null) b.ok = -1; b.r = b.r || 0; b.att = b.att || 0; return b; }
 function attemptsLeft(n) { var b = BS(n); return b.ok >= 0 ? 0 : BLOCK_CFG.maxAttempts - b.att; }
 
@@ -124,7 +135,7 @@ function blockSlide(o) {
     var nota = ok * BLOCK_CFG.points, pass = ok >= BLOCK_CFG.passOk;
     putInteraction({ id: "B" + n + "_I" + att + "_RES_" + stamp(d), type: "numeric", time: hhmmss(d), weighting: NQ * BLOCK_CFG.points,
       correct: String(BLOCK_CFG.passOk * BLOCK_CFG.points), resp: nota, result: pass ? "correct" : "wrong" });
-    b.a.push(nota); b.att++; if (pass) b.ok = nota;
+    b.a.push(nota); b.att++; if (pass) { b.ok = nota; b.s = cur.ans.slice(); }
     writeScore(); saveNow();
     tryComplete(idx); refreshNav();
     resultView(sc, ok);
@@ -134,7 +145,8 @@ function blockSlide(o) {
     var b = BS(n), pct = Math.round(ok / NQ * 100), pass = b.ok >= 0, left = attemptsLeft(n);
     var html = '<div class="bqres ' + (pass ? "pass" : left ? "fail" : "pend") + '"><span class="bqric">' + cic(pass ? "trophy" : left ? "refresh" : "locked", 60) + "</span>" +
       "<h3>Acertaste " + ok + " de " + NQ + " — " + pct + " %.</h3>";
-    if (pass) html += '<p class="big">Puedes continuar.</p><p class="muted">Bloque aprobado. ' + (n < 3 ? "Vuelve a los temas para continuar." : "Continúa con la capacitación.") + "</p>";
+    if (pass) html += '<p class="big">Puedes continuar.</p><p class="muted">Bloque aprobado. ' + (n < 3 ? "Vuelve a los temas para continuar." : "Continúa con la capacitación.") + "</p>" +
+      (b.s ? '<div class="submitrow center"><button type="button" class="btn ghost" data-mine>' + svg("list", 16) + " Ver mis respuestas</button></div>" : "");
     else if (left) html += '<p class="big">Aún no apruebas este bloque.</p><p class="muted">Necesitas al menos ' + BLOCK_CFG.passOk + " respuestas correctas de " + NQ + ". Te " + (left === 1 ? "queda 1 intento" : "quedan " + left + " intentos") + ".</p>" +
       '<div class="submitrow center"><button type="button" class="btn ghost" data-review>' + svg("book", 16) + ' Revisar los temas</button><button type="button" class="btn primary" data-retry>' + svg("refresh", 16) + " Volver a intentar</button></div>";
     /* Intentos agotados: no se pide clave al colaborador. Gestión Humana solicita a Sistemas
@@ -145,6 +157,7 @@ function blockSlide(o) {
     var box = view(sc, html + "</div>");
     var rv = $("[data-review]", box); if (rv) rv.addEventListener("click", function () { if (o.reviewGroup) toMap(o.reviewGroup); else goId(o.reviewId); });
     var rt = $("[data-retry]", box); if (rt) rt.addEventListener("click", function () { startView(sc); });
+    var mi = $("[data-mine]", box); if (mi) mi.addEventListener("click", function () { mineView(sc, 0); });
     var ul = $("[data-unlock]", box); if (ul) {
       var inp = $("[data-key]", box);
       var tryKey = function () {
@@ -157,6 +170,22 @@ function blockSlide(o) {
       ul.addEventListener("click", tryKey);
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") tryKey(); });
     }
+  }
+  /* Bloque aprobado: el colaborador puede recorrer las 4 preguntas y ver lo que respondió
+     (acierto o no). No se muestra la alternativa correcta de las que falló. */
+  function mineView(sc, i) {
+    var b = BS(n), it = Q[i], k = b.s[i], ok = k === it.c, last = i === NQ - 1;
+    var box = view(sc, '<div class="bqq bqmine"><div class="bqprog"><span>Tus respuestas · Pregunta ' + (i + 1) + " de " + NQ + '</span><span class="bqbar">' + Q.map(function (x, j) { return "<i" + (j === i ? ' class="c"' : ' class="d"') + "></i>"; }).join("") + "</span></div>" +
+      '<p class="bqtext">' + it.q + '</p><div class="opts">' +
+      it.o.map(function (t, j) { return '<div class="opt locked' + (j === k ? (ok ? " correct" : " wrong") : "") + '"><span class="k">' + "ABCD"[j] + "</span><span>" + t + "</span></div>"; }).join("") +
+      '</div><p class="bqmark ' + (ok ? "ok" : "no") + '">' + svg(ok ? "check" : "x", 16) + (ok ? " Respuesta correcta" : " Respuesta incorrecta") + "</p>" +
+      '<div class="bqnav">' + (i ? '<button type="button" class="btn ghost" data-mb>' + svg("chevL", 16) + " Anterior</button>" : "<span></span>") +
+      '<button type="button" class="btn ghost" data-mres>Volver al resultado</button>' +
+      (last ? "<span></span>" : '<button type="button" class="btn primary" data-mf>Siguiente ' + svg("chevR", 16) + "</button>") + "</div></div>");
+    var x;
+    if ((x = $("[data-mb]", box))) x.addEventListener("click", function () { mineView(sc, i - 1); });
+    if ((x = $("[data-mf]", box))) x.addEventListener("click", function () { mineView(sc, i + 1); });
+    $("[data-mres]", box).addEventListener("click", function () { resultView(sc, b.ok / BLOCK_CFG.points); });
   }
   o.enter = function (sc) {
     var b = BS(n);

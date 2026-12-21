@@ -81,6 +81,8 @@ function startNarr(i, seg, force, startAt, delayMs, noPlay) {
     clearNow(i);
   }
   var cues = cueList(i, seg, a);
+  if (seg === 0) preloadNarr(i);
+  P.chain = seg > 0 && !startAt; // siguiente audio de la misma pista
   prepare(a.k, a.t, function () {
     if (idx !== i) return;
     revealGroup(i, seg);
@@ -92,7 +94,9 @@ function startNarr(i, seg, force, startAt, delayMs, noPlay) {
   P.track = { slide: i, seg: seg, base: 0, total: 0 }; refreshTrack();
   renderProgress(0); // (antes de enlazar los cues: no resalta nada mientras no suene)
   P.onTick = function (r, pos, sec) { applyCues(i, cues, pos, sec); };
+  P.chain = false;
   if (startAt) P.startAt = startAt;
+  if (willPlay && delayMs) { P.capHold = true; transcript.classList.add("pend"); }
   if (willPlay) {
     if (delayMs) setTimeout(function () { if (idx === i && P.key === a.k && !P.playing && !P.ended) play(); }, delayMs);
     else play();
@@ -100,6 +104,7 @@ function startNarr(i, seg, force, startAt, delayMs, noPlay) {
 }
 /** Deja la barra en estado "escuchado" al volver a una pantalla ya completada. */
 function showHeardTrack(i) {
+  preloadNarr(i);
   var s = SLIDES[i], last = s.narr.length - 1, a = s.narr[last];
   prepare(a.k, a.t, null); P.itemAudio = false;
   P.track = { slide: i, seg: last, base: 0, total: 0 }; refreshTrack();

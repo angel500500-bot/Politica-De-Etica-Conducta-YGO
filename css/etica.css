@@ -397,3 +397,17 @@ svg.cic.mono{stroke-width:1.6}
 .orgstrip .osi svg.cic.mono{color:#fff;width:26px;height:26px}
 .cmphead .cmpi{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);flex:0 0 auto}
 .cmphead .cmpi svg{width:24px;height:24px}
+
+/* Subtítulos: no se muestran hasta que empieza a sonar la voz */
+#transcript.pend #transcriptText{visibility:hidden}
+
+/* #14 · Pestañas para volver a revisar cada caso */
+.ctabs{display:flex;gap:8px;margin:-6px 0 12px}
+.ctabs button{border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:700;font-size:14px;padding:7px 16px;border-radius:999px;cursor:pointer;transition:all .2s}
+.ctabs button:hover{border-color:var(--theme);color:var(--theme)}
+.ctabs button.on{background:var(--theme);border-color:var(--theme);color:#fff}
+/* Bloque aprobado · revisión de mis respuestas */
+.bqmine .opt{cursor:default}
+.bqmark{display:flex;align-items:center;gap:7px;margin:12px 0 0;font-weight:800;font-size:15px}
+.bqmark.ok{color:#1d7a46}.bqmark.no{color:#b42318}
+.bqnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}

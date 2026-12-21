@@ -18,11 +18,12 @@ function chamiloContext() {
       var u = new URL(w.location.href);
       if (!cid && u.searchParams.get("cidReq")) cid = u.searchParams.get("cidReq");
       if (u.searchParams.get("id_session")) sid = u.searchParams.get("id_session");
-      var m = u.href.match(/^(.*?\/)(?:courses|main)\//); if (!root && m) root = m[1];
+      var m = u.href.match(/^(.*?\/)(?:app\/)?(?:courses|main)\//); if (!root && m) root = m[1];
     } catch (e) { break; }
     if (w === w.parent) break; w = w.parent;
   }
   if (!cid) { var m2 = location.pathname.match(/\/courses\/([^\/]+)\/scorm\//); if (m2) cid = m2[1]; }
+  if (!root) { var mp = location.pathname.match(/^(.*?)\/(?:app\/)?courses\//); if (mp) root = location.protocol + "//" + location.host + mp[1] + "/"; }
   return root && cid ? { root: root, cid: cid, sid: sid } : null;
 }
 /**
@@ -39,7 +40,7 @@ function documentLink() {
 /** Configura el botón del documento en la pantalla de recursos. */
 function wireDocumentLink(a) {
   var L = documentLink(), small = a.querySelector("small");
-  if (L) { a.href = L.href; small.textContent = L.exact ? "Documento oficial · abrir o descargar" : "Abrir en Documentos del curso (Chamilo)"; }
+  if (L) { a.href = L.href; small.textContent = L.exact ? "Documento oficial · abrir o descargar" : "Se abre la sección Documentos del curso"; }
   else { a.removeAttribute("href"); a.classList.add("off"); small.textContent = "Disponible en la sección Documentos del curso en Chamilo"; a.querySelector(".go").style.display = "none"; }
 }
 

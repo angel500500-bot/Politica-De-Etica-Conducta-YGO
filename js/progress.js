@@ -146,6 +146,7 @@ function load() {
     (d.h || "").split("").forEach(function (c, k) { if (c === "1" && ALL_AUDIO[k]) heard[ALL_AUDIO[k].k] = true; });
     ST = d.st || {}; BQ = d.b || {}; IC = d.ic || 0;
     maxReached = Math.min(d.m || 0, SLIDES.length - 1);
+    setTimeout(function () { if (window.logCompromiso) logCompromiso(); }, 1500); // compromiso marcado antes de que existiera el registro
     var at = Math.min(d.i || 0, SLIDES.length - 1);
     return canAccess(at) ? at : frontier();
   } catch (e) { return null; }

@@ -229,12 +229,12 @@ SLIDES.push(
   function fb(k, t) { return IA(k, t); }
   var CS = [
     { t: "Un posible conflicto de intereses en tu equipo", img: "caso-jefatura.jpg", q: "¿Qué harías?",
-      sit: "Te proponen asumir la jefatura de un equipo en el que trabaja tu pareja. La Organización aún no conoce la relación. Antes de concretar la asignación, te preguntan si existe alguna situación que deban considerar.",
-      a: IA("14-1-consigna", "Te proponen asumir la jefatura de un equipo en el que trabaja tu pareja. La Organización aún no conoce la relación. Antes de concretar la asignación, te preguntan si existe alguna situación que deban considerar. ¿Qué harías? Selecciona una respuesta."),
-      o: ["Acepto la jefatura y mantengo la relación en privado porque separaré lo personal de lo laboral.", "Comunico oportunamente la relación a Gestión Humana, antes de concretar la asignación, para que se evalúe y gestione el posible conflicto de intereses.", "Acepto y comunico la relación únicamente si surge una queja."],
-      f: [fb("14-1-a", "Revisa tu decisión. La intención de actuar con imparcialidad no elimina el posible conflicto. Comunicar la relación antes de concretar la asignación permite que la Organización evalúe la situación y determine las medidas correspondientes."),
-          fb("14-1-b", "Correcto. Comunicar la relación permite que la Organización evalúe el posible conflicto y determine las medidas correspondientes. La comunicación no elimina por sí sola el conflicto: debes abstenerte de intervenir en decisiones en las que exista un interés personal."),
-          fb("14-1-c", "Revisa tu decisión. Esperar una queja permite que el conflicto afecte las decisiones o la confianza del equipo. La situación debe comunicarse antes de asumir esa responsabilidad.")] },
+      sit: "Te proponen asumir la jefatura de un nuevo equipo. Antes de concretar la asignación, te preguntan si existe alguna situación personal que pudiera afectar tu imparcialidad.",
+      a: IA("14-1-consigna", "Te proponen asumir la jefatura de un nuevo equipo. Antes de concretar la asignación, te preguntan si existe alguna situación personal que pudiera afectar tu imparcialidad. ¿Qué harías? Selecciona una respuesta."),
+      o: ["Acepto la jefatura sin comunicar ninguna situación personal, porque confío en mi capacidad para actuar con imparcialidad.", "Evalúo si existe algún posible conflicto de intereses y, de ser así, lo comunico a Gestión Humana antes de concretar la asignación para que se evalúe y gestione oportunamente.", "Acepto la jefatura y comunico la situación únicamente si surge algún inconveniente."],
+      f: [fb("14-1-a", "Revisa tu decisión. Aunque confíes en tu imparcialidad, una situación personal podría influir en tus decisiones o dar esa impresión. Si identificas un posible conflicto, comunícalo a Gestión Humana antes de aceptar la jefatura."),
+          fb("14-1-b", "Correcto. Identificar y comunicar oportunamente un posible conflicto de intereses permite a la Organización evaluar la situación y determinar las medidas correspondientes. Debes abstenerte de intervenir en las decisiones que puedan comprometer tu imparcialidad."),
+          fb("14-1-c", "Revisa tu decisión. Esperar a que surja un problema impide actuar a tiempo. Si identificas un posible conflicto, comunícalo a Gestión Humana antes de concretar la asignación.")] },
     { t: "Un encargo personal", img: "caso-encargo.jpg", q: "¿Cómo actuarías?",
       sit: "Coordinas la contratación de un servicio de transporte para la Organización. Necesitas trasladar unos muebles a tu casa y consideras incluir ese traslado personal en el servicio que pagará la empresa.",
       a: IA("14-2-consigna", "Coordinas la contratación de un servicio de transporte para la Organización. Necesitas trasladar unos muebles a tu casa y consideras incluir ese traslado personal en el servicio que pagará la empresa. ¿Cómo actuarías? Selecciona una respuesta."),
@@ -242,11 +242,11 @@ SLIDES.push(
       f: [fb("14-2-a", "Revisa tu decisión. Que el gasto sea pequeño no elimina el interés personal. Estarías utilizando tu función para incluir una necesidad personal en un servicio que paga la Organización."),
           fb("14-2-b", "Correcto. Reconoces que tu necesidad personal puede influir en una decisión que corresponde a tus funciones. Al abstenerte, evitas utilizar tu cargo y los recursos de la Organización en beneficio propio."),
           fb("14-2-c", "Revisa tu decisión. Pedirlo como un favor no elimina el conflicto: seguirías aprovechando tu función y un servicio contratado por la Organización para obtener un beneficio personal.")] }];
-  var OK = 1;
+  var OK = 1, curC = 0;
   function S() { return st("14"); }
   /* Dibuja el caso c sin responder (o con la respuesta correcta ya dada). */
   function draw(sc, c) {
-    var x = CS[c];
+    var x = CS[c]; curC = c; tabs(sc);
     $("h2.t", sc).textContent = x.t;
     $("[data-cimg]", sc).src = "assets/img/fotos/" + x.img;
     $("[data-csit]", sc).textContent = x.sit;
@@ -255,6 +255,18 @@ SLIDES.push(
     $("[data-cfb]", sc).hidden = true; $("[data-cact]", sc).innerHTML = ""; $("[data-cend]", sc).hidden = true;
     $$("[data-o]", sc).forEach(function (b) { b.addEventListener("click", function () { answer(sc, c, +b.dataset.o); }); });
     fitScene(sc);
+  }
+  /* Pestañas «Caso 1 / Caso 2»: aparecen cuando el caso 1 ya se resolvió, para volver a revisar cualquiera. */
+  function tabs(sc) {
+    var o = S(), t = $("[data-ctabs]", sc); if (!t) return;
+    t.hidden = !o.ok1;
+    $$("[data-ct]", t).forEach(function (b) { var on = +b.dataset.ct === curC; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  }
+  /* Muestra el caso c ya resuelto (o pendiente) sin reproducir; el reproductor queda con su enunciado. */
+  function openCase(sc, c) {
+    var o = S(); stopPlayback(); draw(sc, c);
+    if (c === 0 ? o.ok1 : o.ok2) paintAns(sc, c, OK, true);
+    prepare(CS[c].a.k, CS[c].a.t, null); P.itemAudio = false; P.ended = true; P.syncPos = P.len; renderProgress(1); updateSeekLock();
   }
   function paintAns(sc, c, k, done) {
     var x = CS[c], ok = k === OK;
@@ -286,12 +298,26 @@ SLIDES.push(
     extraAudio: [CS[1].a].concat(CS[0].f, CS[1].f),
     hint: "Resuelve los dos casos",
     render: function (s) {
-      return '<h2 class="t">' + s.title + '</h2><div class="tbar"></div><div class="casegrid c14"><div class="sitbox"><div class="sithead">' + svg("eye", 17) + ' En la práctica</div><figure class="cimg"><img data-cimg alt=""></figure><div class="sittext" data-csit></div></div>' +
+      return '<h2 class="t">' + s.title + '</h2><div class="tbar"></div>' +
+        '<div class="ctabs" data-ctabs role="tablist" hidden><button type="button" role="tab" data-ct="0">Caso 1</button><button type="button" role="tab" data-ct="1">Caso 2</button></div>' +
+        '<div class="casegrid c14"><div class="sitbox"><div class="sithead">' + svg("eye", 17) + ' En la práctica</div><figure class="cimg"><img data-cimg alt=""></figure><div class="sittext" data-csit></div></div>' +
         '<div' + G(0, "qué harías") + '><div class="qn">' + svg("help", 22) + ' <span data-cq></span></div><div class="opts" data-copts></div>' +
         '<div class="cfb" data-cfb hidden><b data-cfbt></b><p data-cfbp></p></div><div class="submitrow" data-cact></div>' +
         '<div class="note info big" data-cend hidden><span class="ni">' + svg("shieldCheck", 19) + "</span><span>Evita utilizar tu cargo y los recursos de la Organización en beneficio propio.</span></div></div></div>";
     },
-    enter: function (sc) { var o = S(); draw(sc, o.ok1 ? 1 : 0); if (o.ok2) paintAns(sc, 1, OK, true); },
+    /* Si ya se muestra el caso 2, el reproductor corresponde a ese caso (no al caso 1). */
+    wire: function (sc) { $$("[data-ct]", sc).forEach(function (b) { b.addEventListener("click", function () { var c = +b.dataset.ct; if (c !== curC) openCase(sc, c); }); }); },
+    enter: function (sc) {
+      var o = S(); draw(sc, o.ok1 ? 1 : 0); if (o.ok2) paintAns(sc, 1, OK, true);
+      if (o.ok1 && !P.playing) { prepare(CS[1].a.k, CS[1].a.t, null); P.itemAudio = false; P.ended = true; P.syncPos = P.len; renderProgress(1); updateSeekLock(); }
+    },
+    /* ▶ en una pantalla ya escuchada: reproduce el enunciado del caso que está en pantalla. */
+    replayAudio: function (sc) {
+      if (!S().ok1) return false;
+      var o = S(), c = curC;
+      if (!(c === 0 ? o.ok1 : o.ok2)) draw(sc, c);
+      playItem(CS[c].a, null); return true;
+    },
     ready: function () { return !!S().ok2; }
   };
 })(),
